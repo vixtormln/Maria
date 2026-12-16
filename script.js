@@ -2520,91 +2520,98 @@ function renderMergeChain() {
   mergeDiscoveredEl.textContent = `${maxDiscovered}/${MERGE_ITEMS.length}`;
 }
 
+function createBoardCellElement(cell, idx) {
+  const cellEl = document.createElement("div");
+  cellEl.className = "merge-cell";
+  cellEl.dataset.index = idx;
+  cellEl.style.touchAction = "none";
+
+  if (idx === selectedIndex) {
+    cellEl.classList.add("selected");
+  }
+
+  if (cell && cell.type === "generator") {
+    cellEl.classList.add("generator");
+    if (generatorLevel >= 3) cellEl.classList.add(`gen-tier-${generatorLevel}`);
+    const genTagText = generatorLevel >= 5 ? "Nv. Máx" : `Nv.${generatorLevel}`;
+    cellEl.innerHTML = `
+      <span class="gen-badge">⚡</span>
+      <span class="merge-item-emoji">🎁</span>
+      <span class="gen-lvl-tag">${genTagText}</span>
+    `;
+    cellEl.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      handleGeneratorTap();
+    });
+  } else if (cell && cell.type === "crate") {
+    const isOpened = cell.hp === 1;
+    cellEl.classList.add("crate");
+    if (isOpened) cellEl.classList.add("opened");
+
+    cellEl.innerHTML = `
+      <div class="crate-box ${cell.justDamaged ? "crate-shake" : ""}">
+        ${isOpened ? CRATE_OPEN_SVG : CRATE_CLOSED_SVG}
+        <span class="ice-badge">❄️</span>
+        <span class="crate-crack-mark">${isOpened ? "1x" : "2x"}</span>
+      </div>
+    `;
+    cell.justDamaged = false;
+
+    cellEl.addEventListener("click", () => {
+      showMergeTip(
+        isOpened
+          ? "📭❄️ Caixa aberta congelada! Combine ao lado mais 1 vez para revelar o item."
+          : "📦❄️ Caixa congelada! Combine itens ao lado 2 vezes para abrir."
+      );
+    });
+  } else if (cell && cell.type === "item") {
+    if (cell.frozen) {
+      cellEl.classList.add("frozen");
+      const iceBadge = document.createElement("span");
+      iceBadge.className = "ice-badge";
+      iceBadge.textContent = "❄️";
+      cellEl.appendChild(iceBadge);
+    }
+
+    const info = MERGE_ITEMS[cell.level - 1];
+    const itemEl = document.createElement("div");
+    itemEl.className = `merge-item ${cell.justCreated ? "pop-in" : ""}`;
+    itemEl.style.touchAction = "none";
+    cell.justCreated = false;
+    itemEl.innerHTML = `
+      <span class="merge-item-emoji">${info.emoji}</span>
+      <span class="merge-item-lvl">Nv.${info.level}</span>
+    `;
+
+    if (!cell.frozen) {
+      itemEl.addEventListener("pointerdown", (e) => handleItemPointerDown(e, idx));
+    }
+    cellEl.appendChild(itemEl);
+  }
+
+  cellEl.addEventListener("click", () => {
+    if (cell && (cell.type === "generator" || cell.type === "crate")) return;
+    if (cell && cell.type === "item" && !cell.frozen) return;
+
+    if (selectedIndex !== null && selectedIndex !== idx) {
+      attemptMoveOrMerge(selectedIndex, idx);
+      selectedIndex = null;
+      renderMergeBoard();
+    } else if (cell && cell.type === "item" && cell.frozen) {
+      const info = MERGE_ITEMS[cell.level - 1];
+      showMergeTip(`❄️ ${info.name} (Nv.${cell.level}) congelado! Combine outro igual aqui.`);
+    }
+  });
+
+  return cellEl;
+}
+
 function renderMergeBoard() {
   mergeBoardEl.style.touchAction = "none";
   mergeBoardEl.innerHTML = "";
 
   board.forEach((cell, idx) => {
-    const cellEl = document.createElement("div");
-    cellEl.className = "merge-cell";
-    cellEl.dataset.index = idx;
-    cellEl.style.touchAction = "none";
-
-    if (idx === selectedIndex) {
-      cellEl.classList.add("selected");
-    }
-
-    if (cell && cell.type === "generator") {
-      cellEl.classList.add("generator");
-      if (generatorLevel >= 3) cellEl.classList.add(`gen-tier-${generatorLevel}`);
-      const genTagText = generatorLevel >= 5 ? "Nv. Máx" : `Nv.${generatorLevel}`;
-      cellEl.innerHTML = `
-        <span class="gen-badge">⚡</span>
-        <span class="merge-item-emoji">🎁</span>
-        <span class="gen-lvl-tag">${genTagText}</span>
-      `;
-      cellEl.addEventListener("click", handleGeneratorTap);
-    } else if (cell && cell.type === "crate") {
-      const isOpened = cell.hp === 1;
-      cellEl.classList.add("crate");
-      if (isOpened) cellEl.classList.add("opened");
-
-      cellEl.innerHTML = `
-        <div class="crate-box ${cell.justDamaged ? "crate-shake" : ""}">
-          ${isOpened ? CRATE_OPEN_SVG : CRATE_CLOSED_SVG}
-          <span class="ice-badge">❄️</span>
-          <span class="crate-crack-mark">${isOpened ? "1x" : "2x"}</span>
-        </div>
-      `;
-      cell.justDamaged = false;
-
-      cellEl.addEventListener("click", () => {
-        showMergeTip(
-          isOpened
-            ? "📭❄️ Caixa aberta congelada! Combine ao lado mais 1 vez para revelar o item."
-            : "📦❄️ Caixa congelada! Combine itens ao lado 2 vezes para abrir."
-        );
-      });
-    } else if (cell && cell.type === "item") {
-      if (cell.frozen) {
-        cellEl.classList.add("frozen");
-        const iceBadge = document.createElement("span");
-        iceBadge.className = "ice-badge";
-        iceBadge.textContent = "❄️";
-        cellEl.appendChild(iceBadge);
-      }
-
-      const info = MERGE_ITEMS[cell.level - 1];
-      const itemEl = document.createElement("div");
-      itemEl.className = `merge-item ${cell.justCreated ? "pop-in" : ""}`;
-      itemEl.style.touchAction = "none";
-      cell.justCreated = false;
-      itemEl.innerHTML = `
-        <span class="merge-item-emoji">${info.emoji}</span>
-        <span class="merge-item-lvl">Nv.${info.level}</span>
-      `;
-
-      if (!cell.frozen) {
-        itemEl.addEventListener("pointerdown", (e) => handleItemPointerDown(e, idx));
-      }
-      cellEl.appendChild(itemEl);
-    }
-
-    cellEl.addEventListener("click", () => {
-      if (cell && (cell.type === "generator" || cell.type === "crate")) return;
-      if (cell && cell.type === "item" && !cell.frozen) return;
-
-      if (selectedIndex !== null && selectedIndex !== idx) {
-        attemptMoveOrMerge(selectedIndex, idx);
-        selectedIndex = null;
-        renderMergeBoard();
-      } else if (cell && cell.type === "item" && cell.frozen) {
-        const info = MERGE_ITEMS[cell.level - 1];
-        showMergeTip(`❄️ ${info.name} (Nv.${cell.level}) congelado! Combine outro igual aqui.`);
-      }
-    });
-
-    mergeBoardEl.appendChild(cellEl);
+    mergeBoardEl.appendChild(createBoardCellElement(cell, idx));
   });
 
   updateNpcOrdersReadyState();
@@ -2633,6 +2640,8 @@ function rollGeneratorItemLevel() {
 }
 
 function handleGeneratorTap() {
+  if (screenMerge.classList.contains("modal-open")) return;
+
   const emptyIndices = [];
   board.forEach((val, idx) => {
     if (val === null) emptyIndices.push(idx);
@@ -2655,7 +2664,7 @@ function handleGeneratorTap() {
 
   energy--;
   energySpentCount++;
-  vibrateSafely(12);
+  if (navigator.vibrate) navigator.vibrate(12);
 
   const spawnedLevel = rollGeneratorItemLevel();
   const targetIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
@@ -2665,15 +2674,25 @@ function handleGeneratorTap() {
     frozen: false,
     justCreated: true
   };
-  selectedIndex = null;
 
+  const prevSelected = selectedIndex;
+  selectedIndex = null;
+  if (prevSelected !== null && mergeBoardEl.children[prevSelected]) {
+    mergeBoardEl.children[prevSelected].classList.remove("selected");
+  }
+
+  const oldCellEl = mergeBoardEl.children[targetIdx];
+  if (oldCellEl) {
+    mergeBoardEl.replaceChild(createBoardCellElement(board[targetIdx], targetIdx), oldCellEl);
+  } else {
+    renderMergeBoard();
+  }
+
+  updateNpcOrdersReadyState();
   updateResourceHUD();
-  renderMergeBoard();
   registerDiscovery(spawnedLevel);
 }
 
-
-// Fix do delay em celular
 function cacheBoardCellRects() {
   cachedCellRects = Array.from(mergeBoardEl.children).map((cellEl, idx) => ({
     idx,
