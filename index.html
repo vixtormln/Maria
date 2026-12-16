@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Feliz Aniversário, Maria Isabel!</title>
+  <meta name="description" content="Preparei uma pequena surpresa para você!" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Feliz Aniversário, Maria Isabel!" />
+  <meta property="og:description" content="Preparei uma pequena surpresa para você!" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Feliz Aniversário, Maria Isabel!" />
+  <meta name="twitter:description" content="Preparei uma pequena surpresa para você!" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -142,7 +149,7 @@
 
           <div id="validated-stamp" class="validated-stamp hidden">
             <span class="stamp-badge">✓ VOUCHER VALIDADO</span>
-            <small>Autenticado pela titular • Pronto para resgate presencial</small>
+            <small>Autenticado pela titular</small>
           </div>
         </div>
       </article>
@@ -207,6 +214,13 @@
       <header class="merge-header">
         <div class="merge-title-row">
           <span class="stat-pill">Descobertos: <strong id="merge-discovered">1/12</strong></span>
+          <button id="btn-open-achievements" class="btn-achievements" type="button">
+            🏆 Conquistas
+            <span id="achievements-badge" class="achievements-badge hidden">0</span>
+          </button>
+          <button id="btn-reset-merge" class="btn-reset-mini hidden" type="button" title="Reiniciar tabuleiro" aria-label="Reiniciar tabuleiro">
+            ↺
+          </button>
         </div>
         <p id="merge-tip" class="merge-tip"></p>
       </header>
@@ -225,6 +239,21 @@
 
         <div id="npc-dialog-actions" class="npc-dialog-actions"></div>
         <button id="btn-close-npc-modal" class="btn-link-subtle" style="margin-top: 10px;" type="button">Fechar</button>
+      </div>
+    </div>
+
+    <!-- Conquistas -->
+    <div id="achievements-modal" class="modal-backdrop hidden">
+      <div class="shop-sheet achievements-sheet">
+        <div class="shop-header">
+          <div>
+            <span class="badge-top" style="margin-bottom: 4px;">Conquistas</span>
+            <h3 id="achievements-title">Suas Conquistas (0/0)</h3>
+          </div>
+          <button id="btn-close-achievements" class="btn-close-modal" type="button" aria-label="Fechar conquistas">✕</button>
+        </div>
+        <div id="achievements-feedback" class="achievements-feedback"></div>
+        <div id="achievements-list" class="achievements-list"></div>
       </div>
     </div>
 
@@ -316,7 +345,7 @@
                 </div>
                 <small id="whale-pack-desc" class="pack-desc">Para quem não gosta de economizar</small>
               </div>
-              <span class="price-tag cash-tag">R$ 120,00</span>
+              <span class="price-tag cash-tag">R$ 119,00</span>
             </button>
           </div>
         </div>
@@ -329,7 +358,7 @@
               <strong id="checkout-item-name">Poucão de Gemas</strong>
               <small id="checkout-item-sub">Merge (Edição Maria Isabel)</small>
             </div>
-            <span id="checkout-item-price" class="checkout-price">R$ 120,00</span>
+            <span id="checkout-item-price" class="checkout-price">R$ 119,00</span>
           </div>
 
           <div class="payment-method-box">
@@ -367,7 +396,7 @@
         <div class="endgame-message">
           <p>Uau, você realmente chegou até o final! Inacreditável.</p>
           <p>Eu irei ficar muito feliz se você me disser que chegou até aqui.</p>
-          <p>Não há muito mais o que fazer e eu não esperava que você fosse chegar até aqui, estou orgulhoso e feliz por isso.</p>
+          <p>Não há muito mais o que fazer e eu não esperava que você fosse chegar tão longe, eu estou orgulhoso e feliz por isso.</p>
         </div>
         <button id="btn-endgame-continue" class="btn-primary" type="button">
           Continuar no tabuleiro ✨
