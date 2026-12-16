@@ -63,7 +63,9 @@ function pickLane(laneCount) {
   return lane;
 }
 
-function spawnSticker(initialProgressSeconds = 0) {
+function spawnStickerInContainer(containerEl, initialProgressSeconds = 0) {
+  if (!containerEl) return;
+
   const laneCount = window.innerWidth >= 768 ? 6 : 4;
   const lane = pickLane(laneCount);
   const stickerNum = getNextStickerNumber();
@@ -91,7 +93,7 @@ function spawnSticker(initialProgressSeconds = 0) {
   };
 
   tile.appendChild(img);
-  stickersWall.appendChild(tile);
+  containerEl.appendChild(tile);
 
   tile.addEventListener("animationend", () => {
     tile.remove();
@@ -99,11 +101,11 @@ function spawnSticker(initialProgressSeconds = 0) {
 }
 
 function startStickersSpawning() {
-  [1.5, 3.8, 6.1, 8.4, 10.7, 13.0].forEach((offset) => spawnSticker(offset));
+  [1.5, 3.8, 6.1, 8.4, 10.7, 13.0].forEach((offset) => spawnStickerInContainer(stickersWall, offset));
 
   setInterval(() => {
     if (!document.hidden && screenIntro.classList.contains("active")) {
-      spawnSticker(0);
+      spawnStickerInContainer(stickersWall, 0);
     }
   }, 1400);
 }
@@ -165,6 +167,7 @@ document.getElementById("btn-open-merge").addEventListener("click", () => {
 document.getElementById("btn-back-rewards").addEventListener("click", () => {
   closeShopModal();
   closeNpcModal();
+  closeAchievementsModal();
   showScreen(screenRewards);
 });
 
@@ -247,6 +250,8 @@ function explodePinata() {
 }
 
 // Digital
+const REWARDS_VALIDATED_KEY = "maria_isabel_rewards_validated_v1";
+
 const fingerprintBtn = document.getElementById("fingerprint-btn");
 const ringProgress = document.getElementById("ring-progress");
 const scannerBox = document.getElementById("scanner-box");
@@ -262,6 +267,34 @@ let isHolding = false;
 let isValidated = false;
 let holdStart = 0;
 let rafId = null;
+
+function applyValidatedRewardsUI(immediate = false) {
+  isValidated = true;
+  scannerBox.classList.add("hidden");
+  validatedStamp.classList.remove("hidden");
+  rewardsSubtitle.textContent = "Recompensas #02 e #03 desbloqueadas!";
+
+  if (immediate) {
+    messageCard.classList.remove("hidden");
+    gameRewardCard.classList.remove("hidden");
+  } else {
+    setTimeout(() => {
+      messageCard.classList.remove("hidden");
+      messageCard.classList.add("reveal-card");
+      gameRewardCard.classList.remove("hidden");
+      gameRewardCard.classList.add("reveal-card");
+      messageCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 650);
+  }
+}
+
+try {
+  if (localStorage.getItem(REWARDS_VALIDATED_KEY) === "true") {
+    applyValidatedRewardsUI(true);
+  }
+} catch (_) {
+  // Ignora bloqueio de armazenamento
+}
 
 function updateRing(timestamp) {
   if (!isHolding || isValidated) return;
@@ -299,13 +332,15 @@ function completeValidation() {
   isHolding = false;
   fingerprintBtn.classList.remove("pressing");
 
+  try {
+    localStorage.setItem(REWARDS_VALIDATED_KEY, "true");
+  } catch (_) {
+    // Ignora bloqueio de armazenamento
+  }
+
   if (navigator.vibrate) {
     navigator.vibrate(60);
   }
-
-  scannerBox.classList.add("hidden");
-  validatedStamp.classList.remove("hidden");
-  rewardsSubtitle.textContent = "Recompensas #02 e #03 desbloqueadas!";
 
   confetti({
     particleCount: 65,
@@ -313,13 +348,7 @@ function completeValidation() {
     origin: { y: 0.55 }
   });
 
-  setTimeout(() => {
-    messageCard.classList.remove("hidden");
-    messageCard.classList.add("reveal-card");
-    gameRewardCard.classList.remove("hidden");
-    gameRewardCard.classList.add("reveal-card");
-    messageCard.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 650);
+  applyValidatedRewardsUI(false);
 }
 
 fingerprintBtn.addEventListener("pointerdown", startHold);
@@ -328,6 +357,8 @@ fingerprintBtn.addEventListener("pointerleave", cancelHold);
 fingerprintBtn.addEventListener("pointercancel", cancelHold);
 
 // Merge
+const MERGE_SAVE_KEY = "maria_isabel_merge_save_v1";
+
 const MERGE_ITEMS = [
   { level: 1, emoji: "🧶", name: "Novelo" },
   { level: 2, emoji: "🎀", name: "Laço" },
@@ -484,18 +515,7 @@ const NPC_AVATARS = [
     <circle cx="50" cy="40" r="2.6" fill="#fb7185" opacity="0.65"/>
     <path d="M35 44 Q40 48 45 44" stroke="#4c1d95" stroke-width="2.2" fill="none" stroke-linecap="round"/>
   </svg>`,
-  // 6: Botânica/florista verde-esmeralda
-  `<svg viewBox="0 0 80 86" xmlns="http://www.w3.org/2000/svg">
-    <path d="M14 86 C16 64, 26 57, 40 57 C54 57, 64 64, 66 86 Z" fill="#10b981"/>
-    <path d="M24 38 C20 52, 22 65, 26 72 L54 72 C58 65, 60 52, 56 38 Z" fill="#065f46"/>
-    <circle cx="40" cy="37" r="16" fill="#fed7aa"/>
-    <circle cx="52" cy="22" r="5" fill="#f472b6"/>
-    <circle cx="52" cy="22" r="2" fill="#fde047"/>
-    <circle cx="34" cy="36" r="2.2" fill="#1f2937"/>
-    <circle cx="46" cy="36" r="2.2" fill="#1f2937"/>
-    <path d="M35 44 Q40 48 45 44" stroke="#065f46" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-  </svg>`,
-  // 7: Lorde/nobre azul-marinho com coroinha
+  // 6: Lorde/nobre azul-marinho com coroinha
   `<svg viewBox="0 0 80 86" xmlns="http://www.w3.org/2000/svg">
     <path d="M14 86 C16 64, 26 57, 40 57 C54 57, 64 64, 66 86 Z" fill="#1d4ed8"/>
     <path d="M33 58 L40 68 L47 58" fill="#fde047"/>
@@ -504,6 +524,83 @@ const NPC_AVATARS = [
     <circle cx="34" cy="36" r="2.2" fill="#1f2937"/>
     <circle cx="46" cy="36" r="2.2" fill="#1f2937"/>
     <path d="M35 44 Q40 47 45 44" stroke="#1e3a8a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  // 7: Menina de capuz com orelhinhas de gatinho
+  `<svg viewBox="0 0 80 86" xmlns="http://www.w3.org/2000/svg">
+    <path d="M14 86 C16 64, 26 57, 40 57 C54 57, 64 64, 66 86 Z" fill="#f472b6"/>
+    <polygon points="24,25 26,11 36,20" fill="#f472b6"/>
+    <polygon points="26,23 27,14 34,20" fill="#fbcfe8"/>
+    <polygon points="56,25 54,11 44,20" fill="#f472b6"/>
+    <polygon points="54,23 53,14 46,20" fill="#fbcfe8"/>
+    <circle cx="40" cy="36" r="19" fill="#f472b6"/>
+    <circle cx="40" cy="38" r="15" fill="#fed7aa"/>
+    <path d="M25 34 C26 24, 34 22, 40 27 C46 22, 54 24, 55 34 C50 29, 30 29, 25 34 Z" fill="#78350f"/>
+    <circle cx="34" cy="38" r="2.2" fill="#1f2937"/>
+    <circle cx="46" cy="38" r="2.2" fill="#1f2937"/>
+    <circle cx="29.5" cy="42" r="2.8" fill="#fda4af" opacity="0.8"/>
+    <circle cx="50.5" cy="42" r="2.8" fill="#fda4af" opacity="0.8"/>
+    <path d="M36 44 Q40 48 44 44" stroke="#be185d" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  // 8: Menino de touca de ursinho mel
+  `<svg viewBox="0 0 80 86" xmlns="http://www.w3.org/2000/svg">
+    <path d="M14 86 C16 64, 26 57, 40 57 C54 57, 64 64, 66 86 Z" fill="#fbbf24"/>
+    <path d="M31 58 Q40 66 49 58" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="26" cy="20" r="6" fill="#92400e"/>
+    <circle cx="26" cy="20" r="3" fill="#fcd34d"/>
+    <circle cx="54" cy="20" r="6" fill="#92400e"/>
+    <circle cx="54" cy="20" r="3" fill="#fcd34d"/>
+    <circle cx="40" cy="37" r="16" fill="#fed7aa"/>
+    <path d="M23 33 C23 19, 32 16, 40 16 C48 16, 57 19, 57 33 C50 28, 30 28, 23 33 Z" fill="#92400e"/>
+    <circle cx="34" cy="37" r="2.2" fill="#1f2937"/>
+    <circle cx="46" cy="37" r="2.2" fill="#1f2937"/>
+    <circle cx="29.5" cy="41.5" r="2.6" fill="#fda4af" opacity="0.7"/>
+    <circle cx="50.5" cy="41.5" r="2.6" fill="#fda4af" opacity="0.7"/>
+    <path d="M36 44 Q40 48 44 44" stroke="#78350f" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  // 9: Fadinha/maga lilás das estrelas
+  `<svg viewBox="0 0 80 86" xmlns="http://www.w3.org/2000/svg">
+    <path d="M22 36 C20 50, 21 63, 24 70 L56 70 C59 63, 60 50, 58 36 Z" fill="#c084fc"/>
+    <path d="M15 86 C17 65, 27 58, 40 58 C53 58, 63 65, 65 86 Z" fill="#8b5cf6"/>
+    <circle cx="40" cy="38" r="15.5" fill="#fde68a"/>
+    <path d="M24 34 C25 24, 35 23, 40 28 C45 23, 55 24, 56 34 C50 29, 30 29, 24 34 Z" fill="#c084fc"/>
+    <polygon points="21,26 40,7 59,26" fill="#7c3aed"/>
+    <ellipse cx="40" cy="26" rx="22" ry="4" fill="#6d28d9"/>
+    <circle cx="40" cy="17" r="2.6" fill="#fde047"/>
+    <circle cx="34" cy="38" r="2.1" fill="#1f2937"/>
+    <circle cx="46" cy="38" r="2.1" fill="#1f2937"/>
+    <circle cx="29.5" cy="42" r="2.6" fill="#fda4af" opacity="0.75"/>
+    <circle cx="50.5" cy="42" r="2.6" fill="#fda4af" opacity="0.75"/>
+    <path d="M36 44.5 Q40 48 44 44.5" stroke="#5b21b6" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  // 10: Menina de laço rosa e maria-chiquinha
+  `<svg viewBox="0 0 80 86" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="21" cy="41" r="7" fill="#92400e"/>
+    <circle cx="59" cy="41" r="7" fill="#92400e"/>
+    <path d="M15 86 C17 65, 27 58, 40 58 C53 58, 63 65, 65 86 Z" fill="#38bdf8"/>
+    <circle cx="40" cy="38" r="15.5" fill="#fed7aa"/>
+    <path d="M24 36 C24 21, 56 21, 56 36 C50 28, 30 28, 24 36 Z" fill="#92400e"/>
+    <polygon points="40,21 29,15 31,26" fill="#ec4899"/>
+    <polygon points="40,21 51,15 49,26" fill="#ec4899"/>
+    <circle cx="40" cy="21" r="3" fill="#fbcfe8"/>
+    <circle cx="34" cy="38" r="2.2" fill="#1f2937"/>
+    <circle cx="46" cy="38" r="2.2" fill="#1f2937"/>
+    <circle cx="29.5" cy="42" r="2.8" fill="#fda4af" opacity="0.8"/>
+    <circle cx="50.5" cy="42" r="2.8" fill="#fda4af" opacity="0.8"/>
+    <path d="M36 44.5 Q40 48.5 44 44.5" stroke="#be185d" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  // 11: Padeiro fofo de boina creme e cachecol
+  `<svg viewBox="0 0 80 86" xmlns="http://www.w3.org/2000/svg">
+    <path d="M14 86 C16 64, 26 57, 40 57 C54 57, 64 64, 66 86 Z" fill="#fb7185"/>
+    <rect x="26" y="55" width="28" height="8" rx="4" fill="#ffe4e6"/>
+    <path d="M44 62 L44 74" stroke="#ffe4e6" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="40" cy="37" r="16" fill="#fed7aa"/>
+    <path d="M24 34 C25 23, 55 23, 56 34 C49 28, 31 28, 24 34 Z" fill="#78350f"/>
+    <ellipse cx="38" cy="20" rx="17" ry="7" transform="rotate(-8 38 20)" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+    <circle cx="34" cy="37" r="2.2" fill="#1f2937"/>
+    <circle cx="46" cy="37" r="2.2" fill="#1f2937"/>
+    <circle cx="29.5" cy="41.5" r="2.6" fill="#fda4af" opacity="0.75"/>
+    <circle cx="50.5" cy="41.5" r="2.6" fill="#fda4af" opacity="0.75"/>
+    <path d="M36 44 Q40 48 44 44" stroke="#9f1239" stroke-width="2.2" fill="none" stroke-linecap="round"/>
   </svg>`
 ];
 
@@ -528,6 +625,7 @@ const CHEST_MAX_COST = 90;
 const VIP_BONUS_RATE = 0.2;
 const VIP_REWARD_GEMS = 500;
 
+let isMergeInitialized = false;
 let board = Array(BOARD_SIZE).fill(null);
 let maxDiscovered = 1;
 let selectedIndex = null;
@@ -555,9 +653,360 @@ let lastPromoAt = 0;
 const WHALE_PROMO_MIN_SPENDS = 6;
 const WHALE_PROMO_COOLDOWN_MS = 45000;
 
+// Conquistas
+const ACHIEVEMENT_REWARD_GEMS = 20;
+const DISCOVER_STEP_GEMS = 20;
+
+let achievementsFeedbackTimeout = null;
+let completedAchievements = new Set();
+let claimedAchievements = new Set();
+let energySpentCount = 0;
+let ordersDeliveredCount = 0;
+let peakGems = gems;
+
+function formatBRL(value) {
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function showAchievementsFeedback(text, duration = 2200) {
+  const el = document.getElementById("achievements-feedback");
+  if (!el) return;
+
+  el.textContent = text;
+  el.classList.add("visible");
+
+  if (achievementsFeedbackTimeout) clearTimeout(achievementsFeedbackTimeout);
+  achievementsFeedbackTimeout = setTimeout(() => {
+    el.classList.remove("visible");
+  }, duration);
+}
+
+function getDiscoverSimpleDesc(lvl) {
+  const info = MERGE_ITEMS[lvl - 1];
+  return `Descubra o item de Nível ${lvl}: ${info.emoji} ${info.name}.`;
+}
+
+const TIERED_ACHIEVEMENTS = [
+  {
+    id: "discover",
+    title: "Descobridor dos Sete Mares",
+    icon: "⚓",
+    getValue: () => maxDiscovered,
+    tiers: MERGE_ITEMS.map((_, idx) => {
+      const lvl = idx + 1;
+      return {
+        target: lvl,
+        reward: lvl * DISCOVER_STEP_GEMS,
+        getDesc: () => getDiscoverSimpleDesc(lvl)
+      };
+    })
+  },
+  {
+    id: "rich_gems",
+    title: "Sou rica!",
+    icon: "💎",
+    getValue: () => peakGems,
+    tiers: [100, 1024, 2048, 3072, 4096].map((target, idx) => ({
+      target,
+      reward: (idx + 1) * 20,
+      getDesc: () => `Acumule ${target} gemas ao mesmo tempo. (${Math.min(peakGems, target)}/${target})`
+    }))
+  },
+  {
+    id: "energy_spent",
+    title: "Sem parar",
+    icon: "⚡",
+    getValue: () => energySpentCount,
+    tiers: [25, 50, 75, 100].map((target, idx) => ({
+      target,
+      reward: 20 + idx * 10,
+      getDesc: () => `Gastou ${target} de energia no total. (${Math.min(energySpentCount, target)}/${target})`
+    }))
+  },
+  {
+    id: "good_service",
+    title: "Bom atendimento",
+    icon: "🛎️",
+    getValue: () => ordersDeliveredCount,
+    tiers: [
+      {
+        target: 1,
+        reward: 20,
+        getDesc: () => `Entregou o pedido de 1 cliente. (${Math.min(ordersDeliveredCount, 1)}/1)`
+      },
+      {
+        target: 5,
+        reward: 40,
+        getDesc: () => `Entregou pedidos para 5 clientes. (${Math.min(ordersDeliveredCount, 5)}/5)`
+      },
+      {
+        target: 10,
+        reward: 80,
+        getDesc: () => `Entregou pedidos para 10 clientes. (${Math.min(ordersDeliveredCount, 10)}/10)`
+      }
+    ]
+  },
+  {
+    id: "compulsive_spending",
+    title: "Gastos compulsivos",
+    icon: "🛍️",
+    getValue: () => Math.round(fakeSpentBRL * 100),
+    tiers: [
+      {
+        target: 1490,
+        reward: 25,
+        getDesc: () =>
+          `Tá duro? Dorme! (${formatBRL(Math.min(fakeSpentBRL, 14.9))} / R$ 14,90)`
+      },
+      {
+        target: 5990,
+        reward: 50,
+        getDesc: () =>
+          `Ei, gastou só isso? Que mão de vaca.  (${formatBRL(Math.min(fakeSpentBRL, 59.9))} / R$ 59,90)`
+      },
+      {
+        target: 11900,
+        reward: 100,
+        getDesc: () =>
+          `Calma ai, você precisa de tudo isso mesmo? (${formatBRL(Math.min(fakeSpentBRL, 119))} / R$ 119,00)`
+      },
+      {
+        target: 50000,
+        reward: 200,
+        getDesc: () =>
+          `Isso é considerado uma compulsão por compras? (${formatBRL(Math.min(fakeSpentBRL, 500))} / R$ 500,00)`
+      },
+      {
+        target: 100000,
+        reward: 400,
+        getDesc: () =>
+          `Talvez seja melhor tentar outro hobby. (${formatBRL(Math.min(fakeSpentBRL, 1000))} / R$ 1.000,00)`
+      }
+    ]
+  }
+];
+
+const OTHER_ACHIEVEMENTS = [
+  { id: "pinata_broken", title: "Piñata", desc: "Estourou a piñata de aniversário." },
+  { id: "voucher_validated", title: "Voucher Validado", desc: "Validou o vale-presente com a digital." },
+  { id: "shop_unlocked", title: "Vitrine aberta", desc: "Liberou a lojinha no Nível 4." },
+  { id: "shop_used", title: "Primeira compra", desc: "Usou a lojinha pela primeira vez." },
+  { id: "vip_unlocked", title: "Membro VIP", desc: "Ativou o status VIP no Nível 10." },
+  { id: "tomato_thrown", title: "Tomatudo!", desc: "Jogou um tomate em um cliente." },
+  { id: "item_unfrozen", title: "Quebrando o gelo", desc: "Descongelou um item no tabuleiro." }
+];
+
+function getTieredCurrentStage(tierAch) {
+  for (let idx = 0; idx < tierAch.tiers.length; idx++) {
+    if (!claimedAchievements.has(`${tierAch.id}_${idx + 1}`)) {
+      return idx + 1;
+    }
+  }
+  return tierAch.tiers.length;
+}
+
+function isValidAchievementKey(id) {
+  if (OTHER_ACHIEVEMENTS.some((item) => item.id === id)) return true;
+  for (const tierAch of TIERED_ACHIEVEMENTS) {
+    const prefix = `${tierAch.id}_`;
+    if (id.startsWith(prefix)) {
+      const stageNum = Number(id.slice(prefix.length));
+      if (Number.isInteger(stageNum) && stageNum >= 1 && stageNum <= tierAch.tiers.length) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function getTotalAchievementsCount() {
+  const tieredTotal = TIERED_ACHIEVEMENTS.reduce((sum, item) => sum + item.tiers.length, 0);
+  return tieredTotal + OTHER_ACHIEVEMENTS.length;
+}
+
+function getUnclaimedCount() {
+  let count = 0;
+
+  for (const tierAch of TIERED_ACHIEVEMENTS) {
+    const currentStage = getTieredCurrentStage(tierAch);
+    const stageKey = `${tierAch.id}_${currentStage}`;
+    if (completedAchievements.has(stageKey) && !claimedAchievements.has(stageKey)) {
+      count += 1;
+    }
+  }
+
+  for (const ach of OTHER_ACHIEVEMENTS) {
+    if (completedAchievements.has(ach.id) && !claimedAchievements.has(ach.id)) {
+      count += 1;
+    }
+  }
+
+  return count;
+}
+
+function updateAchievementsBadge() {
+  const badgeEl = document.getElementById("achievements-badge");
+  if (!badgeEl) return;
+
+  const unclaimedCount = getUnclaimedCount();
+  badgeEl.textContent = unclaimedCount;
+  badgeEl.classList.toggle("hidden", unclaimedCount === 0);
+}
+
+function unlockAchievement(id) {
+  if (completedAchievements.has(id)) return;
+  if (!isValidAchievementKey(id)) return;
+
+  completedAchievements.add(id);
+  updateAchievementsBadge();
+  saveMergeState();
+}
+
+function claimTieredStage(tierAchId, stageNum) {
+  const tierAch = TIERED_ACHIEVEMENTS.find((item) => item.id === tierAchId);
+  if (!tierAch) return;
+
+  const key = `${tierAch.id}_${stageNum}`;
+  const tier = tierAch.tiers[stageNum - 1];
+  if (!tier || !completedAchievements.has(key) || claimedAchievements.has(key)) return;
+
+  claimedAchievements.add(key);
+  gems += tier.reward;
+  updateResourceHUD();
+  updateAchievementsBadge();
+  renderAchievementsModal();
+  showAchievementsFeedback(
+    `+${tier.reward} 💎 resgatados em "${tierAch.title}" (${stageNum}/${tierAch.tiers.length})!`
+  );
+}
+
+function claimOtherAchievement(id) {
+  if (!completedAchievements.has(id) || claimedAchievements.has(id)) return;
+  const ach = OTHER_ACHIEVEMENTS.find((item) => item.id === id);
+  if (!ach) return;
+
+  claimedAchievements.add(id);
+  gems += ACHIEVEMENT_REWARD_GEMS;
+  updateResourceHUD();
+  updateAchievementsBadge();
+  renderAchievementsModal();
+  showAchievementsFeedback(`🏆 "${ach.title}" resgatada! +${ACHIEVEMENT_REWARD_GEMS} 💎`);
+}
+
+function checkProgressAchievements() {
+  peakGems = Math.max(peakGems, gems);
+
+  if (isShopUnlocked()) unlockAchievement("shop_unlocked");
+  if (hasVip) unlockAchievement("vip_unlocked");
+
+  for (const tierAch of TIERED_ACHIEVEMENTS) {
+    const currentValue = tierAch.getValue();
+    tierAch.tiers.forEach((tier, idx) => {
+      if (currentValue >= tier.target) {
+        unlockAchievement(`${tierAch.id}_${idx + 1}`);
+      }
+    });
+  }
+}
+
+function renderAchievementsModal() {
+  const listEl = document.getElementById("achievements-list");
+  const titleEl = document.getElementById("achievements-title");
+  if (!listEl || !titleEl) return;
+
+  checkProgressAchievements();
+  titleEl.textContent = `Conquistas (${claimedAchievements.size}/${getTotalAchievementsCount()})`;
+  listEl.innerHTML = "";
+
+  const cardsToRender = [];
+
+  // 1) Conquistas com etapas
+  TIERED_ACHIEVEMENTS.forEach((tierAch) => {
+    const totalStages = tierAch.tiers.length;
+    const stage = getTieredCurrentStage(tierAch);
+    const stageKey = `${tierAch.id}_${stage}`;
+    const allClaimed = Array.from({ length: totalStages }, (_, i) =>
+      claimedAchievements.has(`${tierAch.id}_${i + 1}`)
+    ).every(Boolean);
+
+    const tier = tierAch.tiers[stage - 1];
+    const stageUnlocked = completedAchievements.has(stageKey);
+    const stageClaimable = stageUnlocked && !claimedAchievements.has(stageKey) && !allClaimed;
+
+    const statusIcon = allClaimed ? "✅ " : stageClaimable ? "🎁 " : `${tierAch.icon} `;
+    const actionHtml = stageClaimable
+      ? `<button class="btn-claim-achievement" type="button">Resgatar +${tier.reward} 💎</button>`
+      : allClaimed
+        ? `<span class="achievement-reward claimed-tag">Concluído</span>`
+        : `<span class="achievement-reward">+${tier.reward} 💎</span>`;
+
+    const row = document.createElement("div");
+    row.className = `achievement-item ${
+      stageClaimable ? "claimable" : allClaimed ? "unlocked" : "locked"
+    }`;
+    row.innerHTML = `
+      <div>
+        <strong>${statusIcon}${tierAch.title} (${stage}/${totalStages})</strong>
+        <small>${tier.getDesc()}</small>
+      </div>
+      ${actionHtml}
+    `;
+
+    if (stageClaimable) {
+      row.querySelector(".btn-claim-achievement").addEventListener("click", () => {
+        claimTieredStage(tierAch.id, stage);
+      });
+    }
+
+    cardsToRender.push({
+      priority: stageClaimable ? 0 : allClaimed ? 2 : 1,
+      el: row
+    });
+  });
+
+  // 2) Conquistas únicas
+  OTHER_ACHIEVEMENTS.forEach((ach) => {
+    const isCompleted = completedAchievements.has(ach.id);
+    const isClaimed = claimedAchievements.has(ach.id);
+    const isClaimable = isCompleted && !isClaimed;
+
+    const row = document.createElement("div");
+    row.className = `achievement-item ${isClaimable ? "claimable" : isClaimed ? "unlocked" : "locked"}`;
+
+    const actionHtml = isClaimable
+      ? `<button class="btn-claim-achievement" type="button">Resgatar +${ACHIEVEMENT_REWARD_GEMS} 💎</button>`
+      : isClaimed
+        ? `<span class="achievement-reward claimed-tag">Resgatado</span>`
+        : `<span class="achievement-reward">+${ACHIEVEMENT_REWARD_GEMS} 💎</span>`;
+
+    row.innerHTML = `
+      <div>
+        <strong>${isClaimed ? "✅ " : isClaimable ? "🎁 " : "🔒 "}${ach.title}</strong>
+        <small>${ach.desc}</small>
+      </div>
+      ${actionHtml}
+    `;
+
+    if (isClaimable) {
+      row.querySelector(".btn-claim-achievement").addEventListener("click", () => {
+        claimOtherAchievement(ach.id);
+      });
+    }
+
+    cardsToRender.push({
+      priority: isClaimable ? 0 : isClaimed ? 2 : 1,
+      el: row
+    });
+  });
+
+  cardsToRender.sort((a, b) => a.priority - b.priority);
+  cardsToRender.forEach((item) => listEl.appendChild(item.el));
+}
+
 // NPCs
 let npcOrders = [null, null];
 let npcSwapReadyAt = [0, 0];
+let npcSpawnDueAt = [0, 0];
 let npcSpawnTimers = [null, null];
 let npcSlotWrappers = [];
 let activeNpcModalContext = null;
@@ -570,6 +1019,7 @@ const mergeBoardEl = document.getElementById("merge-board");
 const mergeChainEl = document.getElementById("merge-chain");
 const mergeDiscoveredEl = document.getElementById("merge-discovered");
 const btnVipBadgeEl = document.getElementById("btn-vip-badge");
+const btnResetMerge = document.getElementById("btn-reset-merge");
 const mergeEnergyEl = document.getElementById("merge-energy");
 const mergeEnergyMaxEl = document.getElementById("merge-energy-max");
 const mergeGemsEl = document.getElementById("merge-gems");
@@ -595,7 +1045,121 @@ const npcOrdersRowEl = document.getElementById("npc-orders-row");
 const btnWhalePack = document.getElementById("btn-whale-pack");
 const whalePackTitleEl = document.getElementById("whale-pack-title");
 const whaleBonusPillEl = document.getElementById("whale-bonus-pill");
-const whalePackDescEl = document.getElementById("whale-pack-desc");
+
+const shopModal = document.getElementById("shop-modal");
+const shopCatalogView = document.getElementById("shop-catalog-view");
+const shopCheckoutView = document.getElementById("shop-checkout-view");
+const checkoutActionArea = document.getElementById("checkout-action-area");
+const checkoutSuccessArea = document.getElementById("checkout-success-area");
+const btnConfirmFakePay = document.getElementById("btn-confirm-fake-pay");
+
+const npcModalEl = document.getElementById("npc-modal");
+const npcDialogCardEl = document.getElementById("npc-dialog-card");
+const npcDialogIconEl = document.getElementById("npc-dialog-icon");
+const npcDialogTitleEl = document.getElementById("npc-dialog-title");
+const npcDialogDescEl = document.getElementById("npc-dialog-desc");
+const npcDialogActionsEl = document.getElementById("npc-dialog-actions");
+const btnCloseNpcModal = document.getElementById("btn-close-npc-modal");
+
+const achievementsModalEl = document.getElementById("achievements-modal");
+const btnOpenAchievements = document.getElementById("btn-open-achievements");
+const btnCloseAchievements = document.getElementById("btn-close-achievements");
+
+const endgameScreenEl = document.getElementById("endgame-screen");
+const endgameStickersWallEl = document.getElementById("endgame-stickers-wall");
+const btnEndgameContinue = document.getElementById("btn-endgame-continue");
+
+function saveMergeState() {
+  if (!isMergeInitialized) return;
+
+  try {
+    const payload = {
+      version: 1,
+      savedAt: Date.now(),
+      board: board.map((cell) => {
+        if (!cell) return null;
+        if (cell.type === "generator") return { type: "generator" };
+        if (cell.type === "crate") {
+          return {
+            type: "crate",
+            hp: Number(cell.hp) || 1,
+            hiddenLevel: Number(cell.hiddenLevel) || 1
+          };
+        }
+        if (cell.type === "item") {
+          return {
+            type: "item",
+            level: Number(cell.level) || 1,
+            frozen: Boolean(cell.frozen)
+          };
+        }
+        return null;
+      }),
+      maxDiscovered,
+      energy,
+      energyGemCost,
+      generatorLevel,
+      chestGemCost,
+      chestsPurchased,
+      gems,
+      fakeSpentBRL,
+      hasVip,
+      level10PromptShown,
+      whalePurchases,
+      whaleBonusGems,
+      whaleOfferCycles,
+      gemSpendActionsSincePromo,
+      lastPromoAt,
+      completedAchievements: Array.from(completedAchievements),
+      claimedAchievements: Array.from(claimedAchievements),
+      energySpentCount,
+      ordersDeliveredCount,
+      peakGems,
+      npcOrders: npcOrders.map((o) =>
+        o
+          ? {
+              id: o.id,
+              level: o.level,
+              rewardType: o.rewardType,
+              isHotOrder: Boolean(o.isHotOrder),
+              rewardAmount: o.rewardAmount,
+              avatarIdx: o.avatarIdx
+            }
+          : null
+      ),
+      npcSwapReadyAt: [...npcSwapReadyAt],
+      npcSpawnDueAt: [...npcSpawnDueAt]
+    };
+
+    localStorage.setItem(MERGE_SAVE_KEY, JSON.stringify(payload));
+  } catch (_) {
+    // Ignora caso o navegador bloqueie localStorage
+  }
+}
+
+function loadSavedMergeState() {
+  try {
+    const raw = localStorage.getItem(MERGE_SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.board) || data.board.length !== BOARD_SIZE) {
+      return null;
+    }
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
+function syncModalOpenState() {
+  const anyModalOpen =
+    !shopModal.classList.contains("hidden") ||
+    !npcModalEl.classList.contains("hidden") ||
+    (achievementsModalEl && !achievementsModalEl.classList.contains("hidden")) ||
+    (endgameScreenEl && !endgameScreenEl.classList.contains("hidden"));
+
+  screenMerge.classList.toggle("modal-open", anyModalOpen);
+}
 
 function isShopUnlocked() {
   return maxDiscovered >= SHOP_UNLOCK_LEVEL;
@@ -614,6 +1178,7 @@ function getPackTotalGems(baseGems) {
 }
 
 function showMergeTip(text, duration = 3500) {
+  if (!mergeTipEl) return;
   mergeTipEl.textContent = text;
   mergeTipEl.classList.add("visible");
 
@@ -628,6 +1193,10 @@ function showMergeTip(text, duration = 3500) {
 
 function registerDiscovery(level) {
   let reachedNewLevel10 = false;
+
+  if (level >= 1 && level <= MERGE_ITEMS.length) {
+    unlockAchievement(`discover_${level}`);
+  }
 
   if (level > maxDiscovered) {
     maxDiscovered = level;
@@ -727,6 +1296,10 @@ function updateResourceHUD() {
   mergeGemsEl.textContent = gems;
   btnVipBadgeEl.classList.toggle("hidden", !hasVip);
 
+  if (btnResetMerge) {
+    btnResetMerge.classList.toggle("hidden", maxDiscovered < MERGE_ITEMS.length);
+  }
+
   btnOpenShop.textContent = shopUnlocked ? "🛒 Loja" : "🔒 Loja";
   btnOpenShop.classList.toggle("locked-shop-btn", !shopUnlocked);
   btnEnergyPill.classList.toggle("locked-pill", !shopUnlocked);
@@ -802,11 +1375,15 @@ function updateResourceHUD() {
     }
   });
 
+  checkProgressAchievements();
+  updateAchievementsBadge();
   document.getElementById("shop-gems-display").textContent = gems;
   document.getElementById("fake-spent-display").textContent = fakeSpentBRL.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL"
   });
+
+  saveMergeState();
 }
 
 setInterval(() => {
@@ -823,7 +1400,6 @@ function formatSecondsMMSS(ms) {
   return `${min}:${sec}`;
 }
 
-// Recompensas de NPC mais generosas e graduais para valer a pena entregar
 function calcNpcOrderReward(level, rewardType = "gems", isHotOrder = false) {
   const hotMultiplier = isHotOrder ? 1.35 : 1;
 
@@ -890,7 +1466,7 @@ function pickNewOrderSpec(excludeLevels = []) {
 
 function setupNpcSlots() {
   npcOrdersRowEl.innerHTML = "";
-  npcSlotWrappers = [0, 1].map((slotIdx) => {
+  npcSlotWrappers = [0, 1].map(() => {
     const wrap = document.createElement("div");
     wrap.className = "npc-slot-wrap";
     npcOrdersRowEl.appendChild(wrap);
@@ -926,8 +1502,8 @@ function renderNpcSlot(slotIdx, animateEnter = false) {
 
   wrap.innerHTML = `
     <div class="npc-slot ${animateEnter ? "npc-enter" : ""} ${isReady ? "ready" : ""} ${isEnergyReward ? "energy-offer" : ""} ${order.isHotOrder ? "hot-order" : ""}">
-      <button class="btn-swap-order ${onCooldown ? "on-cooldown" : ""}" type="button" title="Jogar tomate para trocar cliente">
-        ${onCooldown ? `⏳ ${formatSecondsMMSS(remainingMs)}` : `🍅 ${SWAP_ORDER_COST} 💎`}
+      <button class="btn-swap-order ${onCooldown ? "on-cooldown" : ""}" type="button" aria-label="Jogar tomate">
+        ${onCooldown ? `⏳ ${formatSecondsMMSS(remainingMs)}` : "🍅"}
       </button>
 
       <div class="npc-avatar-wrap" aria-hidden="true">
@@ -997,7 +1573,7 @@ setInterval(() => {
       swapBtn.textContent = `⏳ ${formatSecondsMMSS(remainingMs)}`;
     } else if (swapBtn.classList.contains("on-cooldown")) {
       swapBtn.classList.remove("on-cooldown");
-      swapBtn.textContent = `🍅 ${SWAP_ORDER_COST} 💎`;
+      swapBtn.textContent = "🍅";
     }
   });
 
@@ -1024,6 +1600,7 @@ function spawnNpcInSlot(slotIdx, forcedSpec = null, forcedAvatar = null, exclude
     clearTimeout(npcSpawnTimers[slotIdx]);
     npcSpawnTimers[slotIdx] = null;
   }
+  npcSpawnDueAt[slotIdx] = 0;
 
   const otherOrder = npcOrders[1 - slotIdx];
   const exclude = otherOrder ? [otherOrder.level] : [];
@@ -1060,12 +1637,16 @@ function spawnNpcInSlot(slotIdx, forcedSpec = null, forcedAvatar = null, exclude
   }
 
   renderNpcSlot(slotIdx, true);
+  saveMergeState();
 }
 
 function scheduleNpcSpawn(slotIdx, delayMs) {
   if (npcSpawnTimers[slotIdx]) {
     clearTimeout(npcSpawnTimers[slotIdx]);
   }
+  npcSpawnDueAt[slotIdx] = Date.now() + delayMs;
+  saveMergeState();
+
   npcSpawnTimers[slotIdx] = setTimeout(() => {
     npcSpawnTimers[slotIdx] = null;
     spawnNpcInSlot(slotIdx);
@@ -1084,20 +1665,23 @@ function deliverNpcOrder(slotIdx) {
   board[matchIdx] = null;
   if (selectedIndex === matchIdx) selectedIndex = null;
 
+  ordersDeliveredCount++;
+
   if (order.rewardType === "energy") {
     energy += order.rewardAmount;
-    updateResourceHUD();
     showMergeTip(`Pedido entregue! +${order.rewardAmount} ⚡ recebidos!`);
   } else {
     gems += order.rewardAmount;
-    updateResourceHUD();
     showMergeTip(`Pedido entregue! +${order.rewardAmount} 💎 recebidas!`);
   }
+  updateResourceHUD();
 
   if (navigator.vibrate) navigator.vibrate(45);
   confetti({ particleCount: 45, spread: 55, origin: { y: 0.82 } });
 
   npcOrders[slotIdx] = null;
+  saveMergeState();
+
   const slotEl = npcSlotWrappers[slotIdx]?.querySelector(".npc-slot");
   if (slotEl) {
     slotEl.classList.add("npc-leave");
@@ -1113,15 +1697,7 @@ function deliverNpcOrder(slotIdx) {
   renderMergeBoard();
 }
 
-// Pop-ups de NPC, VIP, Info e Pergunta do Nível 10
-const npcModalEl = document.getElementById("npc-modal");
-const npcDialogCardEl = document.getElementById("npc-dialog-card");
-const npcDialogIconEl = document.getElementById("npc-dialog-icon");
-const npcDialogTitleEl = document.getElementById("npc-dialog-title");
-const npcDialogDescEl = document.getElementById("npc-dialog-desc");
-const npcDialogActionsEl = document.getElementById("npc-dialog-actions");
-const btnCloseNpcModal = document.getElementById("btn-close-npc-modal");
-
+// Pop-ups de NPC, VIP, Info, Reset e Pergunta do Nível 10
 function closeNpcModal() {
   npcModalEl.classList.add("hidden");
   npcDialogCardEl.classList.remove("level10-card");
@@ -1129,9 +1705,7 @@ function closeNpcModal() {
   if (strayNoBtn) strayNoBtn.remove();
   btnCloseNpcModal.classList.remove("hidden");
   activeNpcModalContext = null;
-  if (shopModal.classList.contains("hidden")) {
-    screenMerge.classList.remove("modal-open");
-  }
+  syncModalOpenState();
 }
 
 btnCloseNpcModal.addEventListener("click", closeNpcModal);
@@ -1198,15 +1772,43 @@ function openVipInfoModal() {
   npcDialogDescEl.innerHTML =
     `Você fez a escolha certa e ganhou um bônus de <strong>20%</strong> na lojinha, além do bônus de <strong>${VIP_REWARD_GEMS} gemas</strong> e <strong>+20 de energia</strong> por recarga.`;
   npcModalEl.classList.remove("hidden");
-  screenMerge.classList.add("modal-open");
+  syncModalOpenState();
 }
 
 btnVipBadgeEl.addEventListener("click", openVipInfoModal);
 
+function openResetBoardModal() {
+  activeNpcModalContext = { type: "reset-board" };
+  npcDialogIconEl.textContent = "↺";
+  npcDialogTitleEl.textContent = "Reiniciar Tabuleiro?";
+  npcDialogDescEl.innerHTML =
+    "Isso vai zerar o tabuleiro, gemas, energia, loja e conquistas do jogo para começar uma nova partida do início.";
+
+  npcDialogActionsEl.innerHTML = `
+    <button id="btn-confirm-reset-board" class="btn-primary" type="button">
+      Reiniciar Agora ↺
+    </button>
+  `;
+
+  document.getElementById("btn-confirm-reset-board").addEventListener("click", () => {
+    closeNpcModal();
+    resetMergeGame();
+  });
+
+  npcModalEl.classList.remove("hidden");
+  syncModalOpenState();
+}
+
+if (btnResetMerge) {
+  btnResetMerge.addEventListener("click", openResetBoardModal);
+}
+
 // Pop-up do Nível 10: fuga para fora do card, cadeado abrindo em 3 cliques e explosão negativa
 function openLevel10QuestionModal() {
   level10PromptShown = true;
+  saveMergeState();
   closeShopModal();
+  closeAchievementsModal();
 
   let noDodges = 0;
   let noLocked = false;
@@ -1399,7 +2001,7 @@ function openLevel10QuestionModal() {
   });
 
   npcModalEl.classList.remove("hidden");
-  screenMerge.classList.add("modal-open");
+  syncModalOpenState();
 }
 
 function openShopItemInfoModal(key) {
@@ -1426,7 +2028,7 @@ function openShopItemInfoModal(key) {
   }
 
   npcModalEl.classList.remove("hidden");
-  screenMerge.classList.add("modal-open");
+  syncModalOpenState();
 }
 
 function openCallClientModal(slotIdx) {
@@ -1464,7 +2066,7 @@ function openCallClientModal(slotIdx) {
   });
 
   npcModalEl.classList.remove("hidden");
-  screenMerge.classList.add("modal-open");
+  syncModalOpenState();
 }
 
 function throwTomatoAtNpc(slotIdx) {
@@ -1477,6 +2079,7 @@ function throwTomatoAtNpc(slotIdx) {
 
   gems -= SWAP_ORDER_COST;
   npcSwapReadyAt[slotIdx] = Date.now() + SWAP_COOLDOWN_MS;
+  unlockAchievement("tomato_thrown");
   updateResourceHUD();
   recordGemSpend();
   closeNpcModal();
@@ -1625,7 +2228,7 @@ function openSwapOrderModal(slotIdx) {
       const swapBtn = npcSlotWrappers[slotIdx]?.querySelector(".btn-swap-order");
       if (swapBtn) {
         swapBtn.classList.remove("on-cooldown");
-        swapBtn.textContent = `🍅 ${SWAP_ORDER_COST} 💎`;
+        swapBtn.textContent = "🍅";
       }
 
       closeNpcModal();
@@ -1634,64 +2237,249 @@ function openSwapOrderModal(slotIdx) {
   }
 
   npcModalEl.classList.remove("hidden");
-  screenMerge.classList.add("modal-open");
+  syncModalOpenState();
 }
 
-function initMergeGame() {
-  board = Array(BOARD_SIZE).fill(null);
+function buildInitialBoard() {
+  const initialBoard = Array(BOARD_SIZE).fill(null);
 
-  board[GENERATOR_INDEX] = { type: "generator" };
+  initialBoard[GENERATOR_INDEX] = { type: "generator" };
 
   // Centro livre
-  board[8] = { type: "item", level: 1, frozen: false };
-  board[9] = { type: "item", level: 1, frozen: false };
+  initialBoard[8] = { type: "item", level: 1, frozen: false };
+  initialBoard[9] = { type: "item", level: 1, frozen: false };
 
   // Itens congelados
-  board[1] = { type: "item", level: 1, frozen: true };
-  board[10] = { type: "item", level: 2, frozen: true };
-  board[19] = { type: "item", level: 1, frozen: true };
-  board[22] = { type: "item", level: 2, frozen: true };
-  board[26] = { type: "item", level: 3, frozen: true };
+  initialBoard[1] = { type: "item", level: 1, frozen: true };
+  initialBoard[10] = { type: "item", level: 2, frozen: true };
+  initialBoard[19] = { type: "item", level: 1, frozen: true };
+  initialBoard[22] = { type: "item", level: 2, frozen: true };
+  initialBoard[26] = { type: "item", level: 3, frozen: true };
 
   // Caixas abertas
-  board[2] = { type: "crate", hp: 1, hiddenLevel: 1 };
-  board[6] = { type: "crate", hp: 1, hiddenLevel: 2 };
-  board[16] = { type: "crate", hp: 1, hiddenLevel: 1 };
-  board[25] = { type: "crate", hp: 1, hiddenLevel: 2 };
-  board[27] = { type: "crate", hp: 1, hiddenLevel: 1 };
-  board[28] = { type: "crate", hp: 1, hiddenLevel: 3 };
+  initialBoard[2] = { type: "crate", hp: 1, hiddenLevel: 1 };
+  initialBoard[6] = { type: "crate", hp: 1, hiddenLevel: 2 };
+  initialBoard[16] = { type: "crate", hp: 1, hiddenLevel: 1 };
+  initialBoard[25] = { type: "crate", hp: 1, hiddenLevel: 2 };
+  initialBoard[27] = { type: "crate", hp: 1, hiddenLevel: 1 };
+  initialBoard[28] = { type: "crate", hp: 1, hiddenLevel: 3 };
 
   // Caixas fechadas
-  board[3] = { type: "crate", hp: 2, hiddenLevel: 2 };
-  board[4] = { type: "crate", hp: 2, hiddenLevel: 1 };
-  board[5] = { type: "crate", hp: 2, hiddenLevel: 3 };
-  board[11] = { type: "crate", hp: 2, hiddenLevel: 2 };
-  board[12] = { type: "crate", hp: 2, hiddenLevel: 1 };
-  board[17] = { type: "crate", hp: 2, hiddenLevel: 2 };
-  board[18] = { type: "crate", hp: 2, hiddenLevel: 3 };
-  board[23] = { type: "crate", hp: 2, hiddenLevel: 2 };
-  board[24] = { type: "crate", hp: 2, hiddenLevel: 1 };
-  board[29] = { type: "crate", hp: 2, hiddenLevel: 3 };
-  board[30] = { type: "crate", hp: 2, hiddenLevel: 2 };
-  board[31] = { type: "crate", hp: 2, hiddenLevel: 1 };
-  board[32] = { type: "crate", hp: 2, hiddenLevel: 2 };
-  board[33] = { type: "crate", hp: 2, hiddenLevel: 3 };
-  board[34] = { type: "crate", hp: 2, hiddenLevel: 2 };
-  board[35] = { type: "crate", hp: 2, hiddenLevel: 4 };
+  initialBoard[3] = { type: "crate", hp: 2, hiddenLevel: 2 };
+  initialBoard[4] = { type: "crate", hp: 2, hiddenLevel: 1 };
+  initialBoard[5] = { type: "crate", hp: 2, hiddenLevel: 3 };
+  initialBoard[11] = { type: "crate", hp: 2, hiddenLevel: 2 };
+  initialBoard[12] = { type: "crate", hp: 2, hiddenLevel: 1 };
+  initialBoard[17] = { type: "crate", hp: 2, hiddenLevel: 2 };
+  initialBoard[18] = { type: "crate", hp: 2, hiddenLevel: 3 };
+  initialBoard[23] = { type: "crate", hp: 2, hiddenLevel: 2 };
+  initialBoard[24] = { type: "crate", hp: 2, hiddenLevel: 1 };
+  initialBoard[29] = { type: "crate", hp: 2, hiddenLevel: 3 };
+  initialBoard[30] = { type: "crate", hp: 2, hiddenLevel: 2 };
+  initialBoard[31] = { type: "crate", hp: 2, hiddenLevel: 1 };
+  initialBoard[32] = { type: "crate", hp: 2, hiddenLevel: 2 };
+  initialBoard[33] = { type: "crate", hp: 2, hiddenLevel: 3 };
+  initialBoard[34] = { type: "crate", hp: 2, hiddenLevel: 2 };
+  initialBoard[35] = { type: "crate", hp: 2, hiddenLevel: 4 };
 
+  return initialBoard;
+}
+
+function resetMergeGame() {
+  npcSpawnTimers.forEach((timerId, idx) => {
+    if (timerId) clearTimeout(timerId);
+    npcSpawnTimers[idx] = null;
+  });
+
+  try {
+    localStorage.removeItem(MERGE_SAVE_KEY);
+  } catch (_) {
+    // Ignora bloqueio de armazenamento
+  }
+
+  board = buildInitialBoard();
+  maxDiscovered = 1;
   selectedIndex = null;
+
+  energy = 25;
+  energyGemCost = ENERGY_BASE_COST;
+  generatorLevel = 1;
+  chestGemCost = CHEST_BASE_COST;
+  chestsPurchased = 0;
+  gems = 15;
+  fakeSpentBRL = 0;
+  pendingPack = null;
+
+  hasVip = false;
+  level10PromptShown = false;
+
+  whalePurchases = 0;
+  whaleBonusGems = 0;
+  whaleOfferCycles = 0;
+  gemSpendActionsSincePromo = 0;
+  lastPromoAt = 0;
+
+  completedAchievements = new Set();
+  claimedAchievements = new Set();
+  energySpentCount = 0;
+  ordersDeliveredCount = 0;
+  peakGems = gems;
+
+  npcOrders = [null, null];
+  npcSwapReadyAt = [0, 0];
+  npcSpawnDueAt = [0, 0];
+  debugTargetLevel = 1;
+
+  isMergeInitialized = true;
+  unlockAchievement("discover_1");
+  unlockAchievement("pinata_broken");
+  unlockAchievement("voucher_validated");
   updateResourceHUD();
   renderMergeChain();
 
   setupNpcSlots();
-  npcOrders = [null, null];
-  npcSwapReadyAt = [0, 0];
   renderNpcSlot(0, false);
   renderNpcSlot(1, false);
   spawnNpcInSlot(0, { level: 2, rewardType: "gems", isHotOrder: false, rewardAmount: 7 }, 0);
   scheduleNpcSpawn(1, 5000);
 
   renderMergeBoard();
+  saveMergeState();
+  showMergeTip("🔄 Tabuleiro reiniciado! Boa partida!", 4000);
+}
+
+function initMergeGame() {
+  const saved = loadSavedMergeState();
+
+  if (saved) {
+    board = saved.board.map((cell, idx) => {
+      if (idx === GENERATOR_INDEX) return { type: "generator" };
+      if (!cell) return null;
+      if (cell.type === "crate") {
+        return {
+          type: "crate",
+          hp: Math.max(1, Math.min(2, Number(cell.hp) || 1)),
+          hiddenLevel: Math.max(1, Math.min(MERGE_ITEMS.length, Number(cell.hiddenLevel) || 1))
+        };
+      }
+      if (cell.type === "item") {
+        return {
+          type: "item",
+          level: Math.max(1, Math.min(MERGE_ITEMS.length, Number(cell.level) || 1)),
+          frozen: Boolean(cell.frozen)
+        };
+      }
+      return null;
+    });
+
+    maxDiscovered = Math.max(1, Math.min(MERGE_ITEMS.length, Number(saved.maxDiscovered) || 1));
+    energyGemCost = Math.max(ENERGY_BASE_COST, Number(saved.energyGemCost) || ENERGY_BASE_COST);
+    generatorLevel = Math.max(1, Math.min(5, Number(saved.generatorLevel) || 1));
+    chestGemCost = Math.max(CHEST_BASE_COST, Number(saved.chestGemCost) || CHEST_BASE_COST);
+    chestsPurchased = Math.max(0, Number(saved.chestsPurchased) || 0);
+    gems = Math.max(0, Number(saved.gems) ?? 15);
+    fakeSpentBRL = Math.max(0, Number(saved.fakeSpentBRL) || 0);
+    hasVip = Boolean(saved.hasVip);
+    level10PromptShown = Boolean(saved.level10PromptShown);
+
+    whalePurchases = Math.max(0, Number(saved.whalePurchases) || 0);
+    whaleBonusGems = Math.max(0, Number(saved.whaleBonusGems) || 0);
+    whaleOfferCycles = Math.max(0, Number(saved.whaleOfferCycles) || 0);
+    gemSpendActionsSincePromo = Math.max(0, Number(saved.gemSpendActionsSincePromo) || 0);
+    lastPromoAt = Math.max(0, Number(saved.lastPromoAt) || 0);
+
+    completedAchievements = new Set(
+      Array.isArray(saved.completedAchievements) ? saved.completedAchievements.filter(isValidAchievementKey) : []
+    );
+    claimedAchievements = new Set(
+      Array.isArray(saved.claimedAchievements) ? saved.claimedAchievements.filter(isValidAchievementKey) : []
+    );
+    energySpentCount = Math.max(0, Number(saved.energySpentCount) || 0);
+    ordersDeliveredCount = Math.max(0, Number(saved.ordersDeliveredCount) || 0);
+    peakGems = Math.max(gems, Number(saved.peakGems) || gems);
+
+    // Regenera energia offline caso estivesse abaixo do máximo
+    const savedEnergy = Math.max(0, Number(saved.energy) ?? 25);
+    if (savedEnergy < MAX_ENERGY && saved.savedAt) {
+      const elapsedMs = Math.max(0, Date.now() - Number(saved.savedAt));
+      const recovered = Math.floor(elapsedMs / 20000);
+      energy = Math.min(MAX_ENERGY, savedEnergy + recovered);
+    } else {
+      energy = savedEnergy;
+    }
+
+    selectedIndex = null;
+    isMergeInitialized = true;
+    unlockAchievement("discover_1");
+    unlockAchievement("pinata_broken");
+    unlockAchievement("voucher_validated");
+    updateResourceHUD();
+    renderMergeChain();
+
+    setupNpcSlots();
+    npcOrders = [0, 1].map((idx) => {
+      const o = Array.isArray(saved.npcOrders) ? saved.npcOrders[idx] : null;
+      if (!o) return null;
+      return {
+        id: idx,
+        level: Math.max(1, Math.min(MERGE_ITEMS.length, Number(o.level) || 2)),
+        rewardType: o.rewardType === "energy" ? "energy" : "gems",
+        isHotOrder: Boolean(o.isHotOrder),
+        rewardAmount: Math.max(1, Number(o.rewardAmount) || 7),
+        avatarIdx: Math.max(0, Math.min(NPC_AVATARS.length - 1, Number(o.avatarIdx) || 0)),
+        isBeingSplatted: false
+      };
+    });
+    npcSwapReadyAt = [0, 1].map((idx) =>
+      Array.isArray(saved.npcSwapReadyAt) ? Math.max(0, Number(saved.npcSwapReadyAt[idx]) || 0) : 0
+    );
+    npcSpawnDueAt = [0, 1].map((idx) =>
+      Array.isArray(saved.npcSpawnDueAt) ? Math.max(0, Number(saved.npcSpawnDueAt[idx]) || 0) : 0
+    );
+
+    [0, 1].forEach((slotIdx) => {
+      if (npcOrders[slotIdx]) {
+        renderNpcSlot(slotIdx, false);
+      } else if (npcSpawnDueAt[slotIdx] > 0) {
+        const remaining = npcSpawnDueAt[slotIdx] - Date.now();
+        if (remaining <= 0) {
+          spawnNpcInSlot(slotIdx);
+        } else {
+          renderNpcSlot(slotIdx, false);
+          scheduleNpcSpawn(slotIdx, remaining);
+        }
+      } else {
+        renderNpcSlot(slotIdx, false);
+      }
+    });
+
+    renderMergeBoard();
+    saveMergeState();
+    showMergeTip("Progresso restaurado! Continue de onde parou ✨", 3500);
+    return;
+  }
+
+  board = buildInitialBoard();
+
+  selectedIndex = null;
+  isMergeInitialized = true;
+  unlockAchievement("discover_1");
+  unlockAchievement("pinata_broken");
+  unlockAchievement("voucher_validated");
+  updateResourceHUD();
+  renderMergeChain();
+
+  setupNpcSlots();
+  npcOrders = [null, null];
+  npcSwapReadyAt = [0, 0];
+  npcSpawnDueAt = [0, 0];
+  renderNpcSlot(0, false);
+  renderNpcSlot(1, false);
+  spawnNpcInSlot(0, { level: 2, rewardType: "gems", isHotOrder: false, rewardAmount: 7 }, 0);
+  scheduleNpcSpawn(1, 5000);
+
+  renderMergeBoard();
+  saveMergeState();
   showMergeTip("Combine no centro para descongelar os itens e abrir as caixas!", 4500);
 }
 
@@ -1778,6 +2566,7 @@ function renderMergeBoard() {
 
     cellEl.addEventListener("click", () => {
       if (cell && (cell.type === "generator" || cell.type === "crate")) return;
+      if (cell && cell.type === "item" && !cell.frozen) return;
 
       if (selectedIndex !== null && selectedIndex !== idx) {
         attemptMoveOrMerge(selectedIndex, idx);
@@ -1839,7 +2628,7 @@ function handleGeneratorTap() {
   }
 
   energy--;
-  updateResourceHUD();
+  energySpentCount++;
 
   const spawnedLevel = rollGeneratorItemLevel();
   const targetIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
@@ -1851,34 +2640,54 @@ function handleGeneratorTap() {
   };
   selectedIndex = null;
 
+  updateResourceHUD();
   renderMergeBoard();
   registerDiscovery(spawnedLevel);
 }
+
+let dragStartX = 0;
+let dragStartY = 0;
+let isDraggingItem = false;
 
 function handleItemPointerDown(e, idx) {
   const cell = board[idx];
   if (!cell || cell.type !== "item" || cell.frozen) return;
 
   e.preventDefault();
+  e.stopPropagation();
+
   dragSourceIndex = idx;
-
-  const info = MERGE_ITEMS[cell.level - 1];
-  dragGhost = document.createElement("div");
-  dragGhost.className = "drag-ghost";
-  dragGhost.textContent = info.emoji;
-  dragGhost.style.left = `${e.clientX}px`;
-  dragGhost.style.top = `${e.clientY}px`;
-  document.body.appendChild(dragGhost);
-
-  const sourceItemEl = mergeBoardEl.children[idx].querySelector(".merge-item");
-  if (sourceItemEl) sourceItemEl.classList.add("dragging-source");
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  isDraggingItem = false;
 
   window.addEventListener("pointermove", handleWindowPointerMove);
   window.addEventListener("pointerup", handleWindowPointerUp);
+  window.addEventListener("pointercancel", handleWindowPointerUp);
 }
 
 function handleWindowPointerMove(e) {
-  if (dragSourceIndex === null || !dragGhost) return;
+  if (dragSourceIndex === null) return;
+
+  const dx = e.clientX - dragStartX;
+  const dy = e.clientY - dragStartY;
+
+  if (!isDraggingItem && Math.hypot(dx, dy) > 8) {
+    isDraggingItem = true;
+    const cell = board[dragSourceIndex];
+    if (!cell) return;
+
+    const info = MERGE_ITEMS[cell.level - 1];
+    dragGhost = document.createElement("div");
+    dragGhost.className = "drag-ghost";
+    dragGhost.textContent = info.emoji;
+    document.body.appendChild(dragGhost);
+
+    const sourceItemEl = mergeBoardEl.children[dragSourceIndex]?.querySelector(".merge-item");
+    if (sourceItemEl) sourceItemEl.classList.add("dragging-source");
+  }
+
+  if (!isDraggingItem || !dragGhost) return;
 
   dragGhost.style.left = `${e.clientX}px`;
   dragGhost.style.top = `${e.clientY}px`;
@@ -1901,6 +2710,7 @@ function handleWindowPointerMove(e) {
 function handleWindowPointerUp(e) {
   window.removeEventListener("pointermove", handleWindowPointerMove);
   window.removeEventListener("pointerup", handleWindowPointerUp);
+  window.removeEventListener("pointercancel", handleWindowPointerUp);
 
   if (dragGhost) {
     dragGhost.remove();
@@ -1909,16 +2719,46 @@ function handleWindowPointerUp(e) {
 
   clearDragHighlights();
 
-  const targetIdx = getCellIndexFromPoint(e.clientX, e.clientY);
+  const fromIdx = dragSourceIndex;
+  const wasDragging = isDraggingItem;
+  dragSourceIndex = null;
+  isDraggingItem = false;
 
-  if (targetIdx === dragSourceIndex) {
-    selectedIndex = selectedIndex === dragSourceIndex ? null : dragSourceIndex;
-  } else if (targetIdx !== null && targetIdx !== GENERATOR_INDEX) {
-    attemptMoveOrMerge(dragSourceIndex, targetIdx);
-    selectedIndex = null;
+  if (fromIdx === null) return;
+
+  if (!wasDragging) {
+    if (selectedIndex === null) {
+      selectedIndex = fromIdx;
+    } else if (selectedIndex === fromIdx) {
+      selectedIndex = null;
+    } else {
+      const prevCell = board[selectedIndex];
+      const clickedCell = board[fromIdx];
+      const canMergeByClick =
+        prevCell &&
+        prevCell.type === "item" &&
+        !prevCell.frozen &&
+        clickedCell &&
+        clickedCell.type === "item" &&
+        prevCell.level === clickedCell.level &&
+        prevCell.level < MERGE_ITEMS.length;
+
+      if (canMergeByClick) {
+        attemptMoveOrMerge(selectedIndex, fromIdx);
+        selectedIndex = null;
+      } else {
+        selectedIndex = fromIdx;
+      }
+    }
+    renderMergeBoard();
+    return;
   }
 
-  dragSourceIndex = null;
+  const targetIdx = getCellIndexFromPoint(e.clientX, e.clientY);
+  if (targetIdx !== null && targetIdx !== fromIdx && targetIdx !== GENERATOR_INDEX) {
+    attemptMoveOrMerge(fromIdx, targetIdx);
+    selectedIndex = null;
+  }
   renderMergeBoard();
 }
 
@@ -1987,6 +2827,7 @@ function attemptMoveOrMerge(fromIdx, toIdx) {
   if (dstCell === null) {
     board[toIdx] = srcCell;
     board[fromIdx] = null;
+    saveMergeState();
     return;
   }
 
@@ -2001,24 +2842,18 @@ function attemptMoveOrMerge(fromIdx, toIdx) {
 
     if (wasFrozen) {
       gems += 2;
+      unlockAchievement("item_unfrozen");
       updateResourceHUD();
       showMergeTip("❄️ Item descongelado! +2 💎 de bônus!");
       if (navigator.vibrate) navigator.vibrate(40);
     }
 
-    renderMergeBoard();
     registerDiscovery(newLevel);
+    saveMergeState();
   }
 }
 
 // Lojinha
-const shopModal = document.getElementById("shop-modal");
-const shopCatalogView = document.getElementById("shop-catalog-view");
-const shopCheckoutView = document.getElementById("shop-checkout-view");
-const checkoutActionArea = document.getElementById("checkout-action-area");
-const checkoutSuccessArea = document.getElementById("checkout-success-area");
-const btnConfirmFakePay = document.getElementById("btn-confirm-fake-pay");
-
 function handleShopTriggerTap() {
   if (!isShopUnlocked()) {
     showMergeTip(`🔒 A lojinha libera no Nível ${SHOP_UNLOCK_LEVEL} (atual: Nv.${maxDiscovered}).`);
@@ -2034,19 +2869,18 @@ function openShopModal() {
     return;
   }
   closeNpcModal();
+  closeAchievementsModal();
   updateResourceHUD();
   shopCatalogView.classList.remove("hidden");
   shopCheckoutView.classList.add("hidden");
   document.getElementById("shop-title").textContent = "Lojinha de Dopamina";
   shopModal.classList.remove("hidden");
-  screenMerge.classList.add("modal-open");
+  syncModalOpenState();
 }
 
 function closeShopModal() {
   shopModal.classList.add("hidden");
-  if (npcModalEl.classList.contains("hidden")) {
-    screenMerge.classList.remove("modal-open");
-  }
+  syncModalOpenState();
 }
 
 btnOpenShop.addEventListener("click", handleShopTriggerTap);
@@ -2191,10 +3025,7 @@ document.querySelectorAll(".pack-card").forEach((btn) => {
     };
 
     document.getElementById("shop-title").textContent = "Checkout";
-    document.getElementById("checkout-item-name").textContent =
-      promoBonus > 0
-        ? `${pendingPack.name} (${totalGems} 💎)`
-        : `${pendingPack.name} (${totalGems} 💎)`;
+    document.getElementById("checkout-item-name").textContent = `${pendingPack.name} (${totalGems} 💎)`;
     document.getElementById("checkout-item-sub").textContent = hasVip
       ? "Inclui bônus 👑 +20% ativo"
       : "Merge (Edição Maria Isabel)";
@@ -2242,6 +3073,7 @@ btnConfirmFakePay.addEventListener("click", () => {
       navigator.vibrate([40, 40, 80]);
     }
 
+    unlockAchievement("shop_used");
     checkoutActionArea.classList.add("hidden");
     checkoutSuccessArea.classList.remove("hidden");
     document.getElementById("checkout-success-msg").textContent =
@@ -2258,60 +3090,21 @@ btnConfirmFakePay.addEventListener("click", () => {
 // ==========================================
 // ENDGAME NÍVEL 12: TELA CHEIA + FIGURINHAS + CONFETES
 // ==========================================
-const endgameScreenEl = document.getElementById("endgame-screen");
-const endgameStickersWallEl = document.getElementById("endgame-stickers-wall");
-const btnEndgameContinue = document.getElementById("btn-endgame-continue");
-
 let endgameStickerInterval = null;
 let endgameConfettiInterval = null;
-
-function spawnEndgameSticker(initialProgressSeconds = 0) {
-  if (!endgameStickersWallEl) return;
-
-  const laneCount = window.innerWidth >= 768 ? 6 : 4;
-  const lane = pickLane(laneCount);
-  const stickerNum = getNextStickerNumber();
-
-  const tile = document.createElement("div");
-  tile.className = "floating-sticker";
-
-  const laneCenterPercent = ((lane + 0.5) * 100) / laneCount;
-  tile.style.left = `${laneCenterPercent}%`;
-
-  const duration = 15;
-  tile.style.setProperty("--rise-duration", `${duration}s`);
-
-  if (initialProgressSeconds > 0) {
-    tile.style.animationDelay = `-${initialProgressSeconds}s`;
-  }
-
-  const img = document.createElement("img");
-  img.alt = "";
-  img.loading = "eager";
-  img.src = `stickers/sticker_${stickerNum}.webp`;
-
-  img.onerror = () => {
-    tile.innerHTML = `<span class="sticker-fallback">🐱</span>`;
-  };
-
-  tile.appendChild(img);
-  endgameStickersWallEl.appendChild(tile);
-
-  tile.addEventListener("animationend", () => {
-    tile.remove();
-  });
-}
 
 function startEndgameVisuals() {
   stopEndgameVisuals();
   if (!endgameStickersWallEl) return;
 
   endgameStickersWallEl.innerHTML = "";
-  [1.5, 3.8, 6.1, 8.4, 10.7, 13.0].forEach((offset) => spawnEndgameSticker(offset));
+  [1.5, 3.8, 6.1, 8.4, 10.7, 13.0].forEach((offset) =>
+    spawnStickerInContainer(endgameStickersWallEl, offset)
+  );
 
   endgameStickerInterval = setInterval(() => {
     if (!document.hidden && endgameScreenEl && !endgameScreenEl.classList.contains("hidden")) {
-      spawnEndgameSticker(0);
+      spawnStickerInContainer(endgameStickersWallEl, 0);
     }
   }, 1400);
 
@@ -2354,8 +3147,9 @@ function openLevel12EndgameScreen() {
   if (!endgameScreenEl) return;
   closeShopModal();
   closeNpcModal();
+  closeAchievementsModal();
   endgameScreenEl.classList.remove("hidden");
-  screenMerge.classList.add("modal-open");
+  syncModalOpenState();
   startEndgameVisuals();
 }
 
@@ -2363,9 +3157,7 @@ function closeLevel12EndgameScreen() {
   if (!endgameScreenEl) return;
   endgameScreenEl.classList.add("hidden");
   stopEndgameVisuals();
-  if (shopModal.classList.contains("hidden") && npcModalEl.classList.contains("hidden")) {
-    screenMerge.classList.remove("modal-open");
-  }
+  syncModalOpenState();
 }
 
 if (btnEndgameContinue) {
@@ -2398,6 +3190,7 @@ function spawnNextDebugItem() {
   selectedIndex = null;
 
   renderMergeBoard();
+  saveMergeState();
   registerDiscovery(levelToSpawn);
 }
 
@@ -2418,5 +3211,35 @@ document.addEventListener("keydown", (event) => {
     spawnNextDebugItem();
   }
 });
+
+// Conquistas Modal
+function openAchievementsModal() {
+  if (!achievementsModalEl) return;
+  closeShopModal();
+  closeNpcModal();
+  renderAchievementsModal();
+  achievementsModalEl.classList.remove("hidden");
+  syncModalOpenState();
+}
+
+function closeAchievementsModal() {
+  if (!achievementsModalEl) return;
+  achievementsModalEl.classList.add("hidden");
+  syncModalOpenState();
+}
+
+if (btnOpenAchievements) {
+  btnOpenAchievements.addEventListener("click", openAchievementsModal);
+}
+
+if (btnCloseAchievements) {
+  btnCloseAchievements.addEventListener("click", closeAchievementsModal);
+}
+
+if (achievementsModalEl) {
+  achievementsModalEl.addEventListener("click", (e) => {
+    if (e.target === achievementsModalEl) closeAchievementsModal();
+  });
+}
 
 initMergeGame();
