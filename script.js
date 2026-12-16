@@ -765,38 +765,37 @@ const TIERED_ACHIEVEMENTS = [
     getValue: () => Math.round(fakeSpentBRL * 100),
     tiers: [
       {
-        target: 1490,
-        reward: 25,
-        getDesc: () =>
-          `Tá duro? Dorme! (${formatBRL(Math.min(fakeSpentBRL, 14.9))} / R$ 14,90)`
-      },
-      {
-        target: 5990,
+        target: 11900,
         reward: 50,
         getDesc: () =>
-          `Ei, gastou só isso? Que mão de vaca.  (${formatBRL(Math.min(fakeSpentBRL, 59.9))} / R$ 59,90)`
+          `Tá duro? Dorme! (${formatBRL(Math.min(fakeSpentBRL, 119))} / R$ 119,00)`
       },
       {
-        target: 11900,
+        target: 23800,
         reward: 100,
         getDesc: () =>
-          `Calma ai, você precisa de tudo isso mesmo? (${formatBRL(Math.min(fakeSpentBRL, 119))} / R$ 119,00)`
+          `Ei, gastou só isso? Que mão de vaca. (${formatBRL(Math.min(fakeSpentBRL, 238))} / R$ 238,00)`
       },
       {
-        target: 50000,
+        target: 47600,
         reward: 200,
         getDesc: () =>
-          `Isso é considerado uma compulsão por compras? (${formatBRL(Math.min(fakeSpentBRL, 500))} / R$ 500,00)`
+          `Calma aí, você precisa de tudo isso mesmo? (${formatBRL(Math.min(fakeSpentBRL, 476))} / R$ 476,00)`
       },
       {
-        target: 100000,
+        target: 95200,
         reward: 400,
         getDesc: () =>
-          `Talvez seja melhor tentar outro hobby. (${formatBRL(Math.min(fakeSpentBRL, 1000))} / R$ 1.000,00)`
+          `Isso é considerado uma compulsão por compras? (${formatBRL(Math.min(fakeSpentBRL, 952))} / R$ 952,00)`
+      },
+      {
+        target: 190400,
+        reward: 800,
+        getDesc: () =>
+          `Talvez seja melhor tentar outro hobby. (${formatBRL(Math.min(fakeSpentBRL, 1904))} / R$ 1.904,00)`
       }
     ]
   }
-];
 
 const OTHER_ACHIEVEMENTS = [
   { id: "pinata_broken", title: "Piñata", desc: "Estourou a piñata de aniversário." },
