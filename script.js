@@ -1,6 +1,15 @@
 const TOTAL_STICKERS = 37;
 const HITS_TO_BREAK = 7;
 
+function vibrateSafely(pattern) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(pattern);
+    }
+  } catch (_) {
+  }
+}
+
 // Figurinhas
 const stickersWall = document.getElementById("stickers-wall");
 const screenIntro = document.getElementById("screen-intro");
@@ -136,6 +145,7 @@ function resetPinata() {
 }
 
 function showScreen(target) {
+  cleanupDragState(false);
   [screenIntro, screenPinata, screenUnlocked, screenRewards, screenMerge].forEach((s) =>
     s.classList.remove("active")
   );
@@ -165,6 +175,7 @@ document.getElementById("btn-open-merge").addEventListener("click", () => {
 });
 
 document.getElementById("btn-back-rewards").addEventListener("click", () => {
+  cleanupDragState(false);
   closeShopModal();
   closeNpcModal();
   closeAchievementsModal();
@@ -177,6 +188,7 @@ pinataBtn.addEventListener("pointerdown", (e) => {
   if (broken) return;
 
   hits++;
+  vibrateSafely(15);
   const progress = Math.min((hits / HITS_TO_BREAK) * 100, 100);
   pinataBar.style.width = `${progress}%`;
 
@@ -201,6 +213,7 @@ pinataBtn.addEventListener("pointerdown", (e) => {
 
   if (hits >= HITS_TO_BREAK) {
     broken = true;
+    vibrateSafely([40, 30, 70]);
     explodePinata();
   }
 });
@@ -316,6 +329,7 @@ function startHold(e) {
   isHolding = true;
   holdStart = performance.now();
   fingerprintBtn.classList.add("pressing");
+  vibrateSafely(12);
   rafId = requestAnimationFrame(updateRing);
 }
 
@@ -338,9 +352,7 @@ function completeValidation() {
     // Ignora bloqueio de armazenamento
   }
 
-  if (navigator.vibrate) {
-    navigator.vibrate(60);
-  }
+  vibrateSafely(60);
 
   confetti({
     particleCount: 65,
@@ -640,11 +652,11 @@ let gems = 15;
 let fakeSpentBRL = 0;
 let pendingPack = null;
 
-// VIP conquistado no Nível 10 (+500 gemas, +20% nas gemas compradas e +20 de energia)
+// VIP conquista
 let hasVip = false;
 let level10PromptShown = false;
 
-// Oferta moderada e espaçada no pacote de 400 gemas (+150 ou +200)
+// Oferta relampâgo
 let whalePurchases = 0;
 let whaleBonusGems = 0;
 let whaleOfferCycles = 0;
@@ -1011,8 +1023,18 @@ let npcSpawnTimers = [null, null];
 let npcSlotWrappers = [];
 let activeNpcModalContext = null;
 
+// Estado otimizado de arraste
 let dragSourceIndex = null;
 let dragGhost = null;
+let dragStartX = 0;
+let dragStartY = 0;
+let isDraggingItem = false;
+let cachedCellRects = [];
+let highlightedCellIdx = null;
+let dragRafId = null;
+let latestPointerX = 0;
+let latestPointerY = 0;
+
 let tipTimeoutId = null;
 
 const mergeBoardEl = document.getElementById("merge-board");
@@ -1133,7 +1155,6 @@ function saveMergeState() {
 
     localStorage.setItem(MERGE_SAVE_KEY, JSON.stringify(payload));
   } catch (_) {
-    // Ignora caso o navegador bloqueie localStorage
   }
 }
 
@@ -1157,6 +1178,10 @@ function syncModalOpenState() {
     !npcModalEl.classList.contains("hidden") ||
     (achievementsModalEl && !achievementsModalEl.classList.contains("hidden")) ||
     (endgameScreenEl && !endgameScreenEl.classList.contains("hidden"));
+
+  if (anyModalOpen) {
+    cleanupDragState(false);
+  }
 
   screenMerge.classList.toggle("modal-open", anyModalOpen);
 }
@@ -1676,7 +1701,7 @@ function deliverNpcOrder(slotIdx) {
   }
   updateResourceHUD();
 
-  if (navigator.vibrate) navigator.vibrate(45);
+  vibrateSafely(45);
   confetti({ particleCount: 45, spread: 55, origin: { y: 0.82 } });
 
   npcOrders[slotIdx] = null;
@@ -1917,7 +1942,7 @@ function openLevel10QuestionModal() {
         ],
         { duration: 280 }
       );
-      if (navigator.vibrate) navigator.vibrate(25);
+      vibrateSafely(25);
       return;
     }
 
@@ -1932,7 +1957,7 @@ function openLevel10QuestionModal() {
         ],
         { duration: 320 }
       );
-      if (navigator.vibrate) navigator.vibrate(35);
+      vibrateSafely(35);
       return;
     }
 
@@ -1952,7 +1977,7 @@ function openLevel10QuestionModal() {
       { duration: 240, easing: "ease-out", fill: "forwards" }
     );
 
-    if (navigator.vibrate) navigator.vibrate([30, 25, 45]);
+    vibrateSafely([30, 25, 45]);
 
     setTimeout(() => {
       const currentYesRect = yesBtn.getBoundingClientRect();
@@ -2132,10 +2157,6 @@ function throwTomatoAtNpc(slotIdx) {
   flightAnim.onfinish = () => {
     tomatoEl.remove();
 
-    if (navigator.vibrate) {
-      navigator.vibrate([35, 30, 50]);
-    }
-
     const currentAvatarWrap = npcSlotWrappers[slotIdx]?.querySelector(".npc-avatar-wrap");
     if (currentAvatarWrap) {
       currentAvatarWrap.classList.add("hit-recoil");
@@ -2195,6 +2216,7 @@ function openSwapOrderModal(slotIdx) {
         shakeElement(throwBtn);
         return;
       }
+      vibrateSafely(35);
       throwTomatoAtNpc(slotIdx);
     });
   } else {
@@ -2286,6 +2308,8 @@ function buildInitialBoard() {
 }
 
 function resetMergeGame() {
+  cleanupDragState(false);
+
   npcSpawnTimers.forEach((timerId, idx) => {
     if (timerId) clearTimeout(timerId);
     npcSpawnTimers[idx] = null;
@@ -2294,7 +2318,6 @@ function resetMergeGame() {
   try {
     localStorage.removeItem(MERGE_SAVE_KEY);
   } catch (_) {
-    // Ignora bloqueio de armazenamento
   }
 
   board = buildInitialBoard();
@@ -2498,12 +2521,14 @@ function renderMergeChain() {
 }
 
 function renderMergeBoard() {
+  mergeBoardEl.style.touchAction = "none";
   mergeBoardEl.innerHTML = "";
 
   board.forEach((cell, idx) => {
     const cellEl = document.createElement("div");
     cellEl.className = "merge-cell";
     cellEl.dataset.index = idx;
+    cellEl.style.touchAction = "none";
 
     if (idx === selectedIndex) {
       cellEl.classList.add("selected");
@@ -2552,6 +2577,7 @@ function renderMergeBoard() {
       const info = MERGE_ITEMS[cell.level - 1];
       const itemEl = document.createElement("div");
       itemEl.className = `merge-item ${cell.justCreated ? "pop-in" : ""}`;
+      itemEl.style.touchAction = "none";
       cell.justCreated = false;
       itemEl.innerHTML = `
         <span class="merge-item-emoji">${info.emoji}</span>
@@ -2629,6 +2655,7 @@ function handleGeneratorTap() {
 
   energy--;
   energySpentCount++;
+  vibrateSafely(12);
 
   const spawnedLevel = rollGeneratorItemLevel();
   const targetIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
@@ -2645,9 +2672,126 @@ function handleGeneratorTap() {
   registerDiscovery(spawnedLevel);
 }
 
-let dragStartX = 0;
-let dragStartY = 0;
-let isDraggingItem = false;
+
+// Fix do delay em celular
+function cacheBoardCellRects() {
+  cachedCellRects = Array.from(mergeBoardEl.children).map((cellEl, idx) => ({
+    idx,
+    rect: cellEl.getBoundingClientRect()
+  }));
+}
+
+function getCellIndexFromPoint(x, y) {
+  if (cachedCellRects.length === 0) {
+    cacheBoardCellRects();
+  }
+
+  // 1. Célula
+  for (let i = 0; i < cachedCellRects.length; i++) {
+    const { idx, rect } = cachedCellRects[i];
+    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+      return idx;
+    }
+  }
+
+  // 2. Gaps
+  const pad = 12;
+  let bestIdx = null;
+  let bestDistSq = Infinity;
+
+  for (let i = 0; i < cachedCellRects.length; i++) {
+    const { idx, rect } = cachedCellRects[i];
+    if (
+      x >= rect.left - pad &&
+      x <= rect.right + pad &&
+      y >= rect.top - pad &&
+      y <= rect.bottom + pad
+    ) {
+      const cx = (rect.left + rect.right) * 0.5;
+      const cy = (rect.top + rect.bottom) * 0.5;
+      const distSq = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestIdx = idx;
+      }
+    }
+  }
+
+  return bestIdx;
+}
+
+function clearDragHighlights() {
+  highlightedCellIdx = null;
+  Array.from(mergeBoardEl.children).forEach((cell) => {
+    cell.classList.remove("drag-over-valid", "drag-over-move");
+  });
+}
+
+function cleanupDragState(shouldRerender = false) {
+  window.removeEventListener("pointermove", handleWindowPointerMove);
+  window.removeEventListener("pointerup", handleWindowPointerUp);
+  window.removeEventListener("pointercancel", handleWindowPointerCancel);
+  window.removeEventListener("blur", handleWindowPointerCancel);
+
+  if (dragRafId !== null) {
+    cancelAnimationFrame(dragRafId);
+    dragRafId = null;
+  }
+
+  if (dragGhost) {
+    dragGhost.remove();
+    dragGhost = null;
+  }
+
+  // Remove qualquer cópia fantasma órfã (ex.: após print de tela)
+  document.querySelectorAll(".drag-ghost").forEach((el) => el.remove());
+
+  clearDragHighlights();
+
+  dragSourceIndex = null;
+  isDraggingItem = false;
+  cachedCellRects = [];
+
+  if (shouldRerender) {
+    renderMergeBoard();
+  }
+}
+
+function updateDragFrame() {
+  dragRafId = null;
+  if (dragSourceIndex === null || !isDraggingItem || !dragGhost) return;
+
+  dragGhost.style.transform = `translate3d(${latestPointerX}px, ${latestPointerY}px, 0) translate(-50%, -50%) scale(1.15)`;
+
+  const targetIdx = getCellIndexFromPoint(latestPointerX, latestPointerY);
+  if (targetIdx !== highlightedCellIdx) {
+    if (highlightedCellIdx !== null && mergeBoardEl.children[highlightedCellIdx]) {
+      mergeBoardEl.children[highlightedCellIdx].classList.remove("drag-over-valid", "drag-over-move");
+    }
+    highlightedCellIdx = null;
+
+    if (targetIdx !== null && targetIdx !== dragSourceIndex && targetIdx !== GENERATOR_INDEX) {
+      const targetCellEl = mergeBoardEl.children[targetIdx];
+      const srcCell = board[dragSourceIndex];
+      const dstCell = board[targetIdx];
+
+      if (
+        targetCellEl &&
+        srcCell &&
+        dstCell &&
+        dstCell.type === "item" &&
+        dstCell.level === srcCell.level &&
+        srcCell.level < MERGE_ITEMS.length
+      ) {
+        targetCellEl.classList.add("drag-over-valid");
+        highlightedCellIdx = targetIdx;
+      } else if (targetCellEl && dstCell === null) {
+        targetCellEl.classList.add("drag-over-move");
+        highlightedCellIdx = targetIdx;
+      }
+    }
+  }
+}
 
 function handleItemPointerDown(e, idx) {
   const cell = board[idx];
@@ -2656,23 +2800,33 @@ function handleItemPointerDown(e, idx) {
   e.preventDefault();
   e.stopPropagation();
 
+  cleanupDragState(false);
+
   dragSourceIndex = idx;
   dragStartX = e.clientX;
   dragStartY = e.clientY;
+  latestPointerX = e.clientX;
+  latestPointerY = e.clientY;
   isDraggingItem = false;
+  cacheBoardCellRects();
 
-  window.addEventListener("pointermove", handleWindowPointerMove);
+  window.addEventListener("pointermove", handleWindowPointerMove, { passive: false });
   window.addEventListener("pointerup", handleWindowPointerUp);
-  window.addEventListener("pointercancel", handleWindowPointerUp);
+  window.addEventListener("pointercancel", handleWindowPointerCancel);
+  window.addEventListener("blur", handleWindowPointerCancel);
 }
 
 function handleWindowPointerMove(e) {
   if (dragSourceIndex === null) return;
+  e.preventDefault();
 
-  const dx = e.clientX - dragStartX;
-  const dy = e.clientY - dragStartY;
+  latestPointerX = e.clientX;
+  latestPointerY = e.clientY;
 
-  if (!isDraggingItem && Math.hypot(dx, dy) > 8) {
+  const dx = latestPointerX - dragStartX;
+  const dy = latestPointerY - dragStartY;
+
+  if (!isDraggingItem && Math.hypot(dx, dy) > 6) {
     isDraggingItem = true;
     const cell = board[dragSourceIndex];
     if (!cell) return;
@@ -2681,48 +2835,40 @@ function handleWindowPointerMove(e) {
     dragGhost = document.createElement("div");
     dragGhost.className = "drag-ghost";
     dragGhost.textContent = info.emoji;
+    dragGhost.style.position = "fixed";
+    dragGhost.style.left = "0px";
+    dragGhost.style.top = "0px";
+    dragGhost.style.margin = "0";
+    dragGhost.style.pointerEvents = "none";
+    dragGhost.style.transition = "none";
+    dragGhost.style.willChange = "transform";
+    dragGhost.style.zIndex = "9999";
+    dragGhost.style.transform = `translate3d(${latestPointerX}px, ${latestPointerY}px, 0) translate(-50%, -50%) scale(1.15)`;
     document.body.appendChild(dragGhost);
 
     const sourceItemEl = mergeBoardEl.children[dragSourceIndex]?.querySelector(".merge-item");
     if (sourceItemEl) sourceItemEl.classList.add("dragging-source");
   }
 
-  if (!isDraggingItem || !dragGhost) return;
+  if (isDraggingItem && dragRafId === null) {
+    dragRafId = requestAnimationFrame(updateDragFrame);
+  }
+}
 
-  dragGhost.style.left = `${e.clientX}px`;
-  dragGhost.style.top = `${e.clientY}px`;
-
-  clearDragHighlights();
-  const targetIdx = getCellIndexFromPoint(e.clientX, e.clientY);
-  if (targetIdx !== null && targetIdx !== dragSourceIndex && targetIdx !== GENERATOR_INDEX) {
-    const targetCellEl = mergeBoardEl.children[targetIdx];
-    const srcCell = board[dragSourceIndex];
-    const dstCell = board[targetIdx];
-
-    if (dstCell && dstCell.type === "item" && dstCell.level === srcCell.level && srcCell.level < MERGE_ITEMS.length) {
-      targetCellEl.classList.add("drag-over-valid");
-    } else if (dstCell === null) {
-      targetCellEl.classList.add("drag-over-move");
-    }
+function handleWindowPointerCancel() {
+  if (dragSourceIndex !== null || dragGhost !== null) {
+    cleanupDragState(true);
   }
 }
 
 function handleWindowPointerUp(e) {
-  window.removeEventListener("pointermove", handleWindowPointerMove);
-  window.removeEventListener("pointerup", handleWindowPointerUp);
-  window.removeEventListener("pointercancel", handleWindowPointerUp);
-
-  if (dragGhost) {
-    dragGhost.remove();
-    dragGhost = null;
-  }
-
-  clearDragHighlights();
-
   const fromIdx = dragSourceIndex;
   const wasDragging = isDraggingItem;
-  dragSourceIndex = null;
-  isDraggingItem = false;
+  const endX = typeof e.clientX === "number" ? e.clientX : latestPointerX;
+  const endY = typeof e.clientY === "number" ? e.clientY : latestPointerY;
+
+  const targetIdx = wasDragging ? getCellIndexFromPoint(endX, endY) : null;
+  cleanupDragState(false);
 
   if (fromIdx === null) return;
 
@@ -2754,7 +2900,6 @@ function handleWindowPointerUp(e) {
     return;
   }
 
-  const targetIdx = getCellIndexFromPoint(e.clientX, e.clientY);
   if (targetIdx !== null && targetIdx !== fromIdx && targetIdx !== GENERATOR_INDEX) {
     attemptMoveOrMerge(fromIdx, targetIdx);
     selectedIndex = null;
@@ -2762,19 +2907,11 @@ function handleWindowPointerUp(e) {
   renderMergeBoard();
 }
 
-function getCellIndexFromPoint(x, y) {
-  const el = document.elementFromPoint(x, y);
-  if (!el) return null;
-  const cell = el.closest(".merge-cell");
-  if (!cell) return null;
-  return Number(cell.dataset.index);
-}
-
-function clearDragHighlights() {
-  Array.from(mergeBoardEl.children).forEach((cell) => {
-    cell.classList.remove("drag-over-valid", "drag-over-move");
-  });
-}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && (dragSourceIndex !== null || dragGhost !== null)) {
+    cleanupDragState(true);
+  }
+});
 
 function hitAdjacentCrates(centerIdx) {
   const row = Math.floor(centerIdx / BOARD_COLS);
@@ -2810,9 +2947,10 @@ function hitAdjacentCrates(centerIdx) {
 
   if (revealedCount > 0) {
     showMergeTip(`💥 Caixa desmontada! Revelou ${revealedCount} item(ns) congelado(s) ❄️!`);
-    if (navigator.vibrate) navigator.vibrate(35);
+    vibrateSafely(35);
   } else if (openedCount > 0) {
     showMergeTip("📭❄️ A caixa abriu! Combine ao lado mais 1 vez para liberar o item.");
+    vibrateSafely(20);
   }
 }
 
@@ -2838,6 +2976,7 @@ function attemptMoveOrMerge(fromIdx, toIdx) {
     board[toIdx] = { type: "item", level: newLevel, frozen: false, justCreated: true };
     board[fromIdx] = null;
 
+    vibrateSafely(22);
     hitAdjacentCrates(toIdx);
 
     if (wasFrozen) {
@@ -2845,7 +2984,7 @@ function attemptMoveOrMerge(fromIdx, toIdx) {
       unlockAchievement("item_unfrozen");
       updateResourceHUD();
       showMergeTip("❄️ Item descongelado! +2 💎 de bônus!");
-      if (navigator.vibrate) navigator.vibrate(40);
+      vibrateSafely(40);
     }
 
     registerDiscovery(newLevel);
@@ -3051,6 +3190,7 @@ document.getElementById("btn-cancel-checkout").addEventListener("click", () => {
 btnConfirmFakePay.addEventListener("click", () => {
   if (!pendingPack) return;
 
+  vibrateSafely([35, 35, 70]);
   btnConfirmFakePay.disabled = true;
   btnConfirmFakePay.textContent = "Processando compra...";
 
@@ -3069,10 +3209,6 @@ btnConfirmFakePay.addEventListener("click", () => {
 
     updateResourceHUD();
 
-    if (navigator.vibrate) {
-      navigator.vibrate([40, 40, 80]);
-    }
-
     unlockAchievement("shop_used");
     checkoutActionArea.classList.add("hidden");
     checkoutSuccessArea.classList.remove("hidden");
@@ -3087,9 +3223,7 @@ btnConfirmFakePay.addEventListener("click", () => {
   }, 600);
 });
 
-// ==========================================
-// ENDGAME NÍVEL 12: TELA CHEIA + FIGURINHAS + CONFETES
-// ==========================================
+// Endgame
 let endgameStickerInterval = null;
 let endgameConfettiInterval = null;
 
@@ -3164,9 +3298,8 @@ if (btnEndgameContinue) {
   btnEndgameContinue.addEventListener("click", closeLevel12EndgameScreen);
 }
 
-// ==========================================
-// MODO DEBUG: SPAWNAR 1 ITEM POR VEZ (SHIFT + L)
-// ==========================================
+
+// Spawner (SHIFT + L)
 let debugTargetLevel = 1;
 
 function spawnNextDebugItem() {
