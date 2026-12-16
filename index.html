@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Feliz Aniversário, Maria Isabel!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Boas-vindas -->
+  <main id="screen-intro" class="screen active">
+    <div id="stickers-wall" class="stickers-wall" aria-hidden="true"></div>
+    <div class="wall-overlay"></div>
+
+    <div class="intro-card">
+      <span class="badge-top">Edição Especial</span>
+      <h1>Feliz aniversário,<br /><span>Maria Isabel!</span></h1>
+      <p>Preparei uma pequena surpresa para você!</p>
+      <button id="btn-start" class="btn-primary">Começar a festa 🎉</button>
+    </div>
+  </main>
+
+  <!-- Piñata -->
+  <section id="screen-pinata" class="screen">
+    <div class="pinata-header">
+      <h2>Hora de quebrar a piñata!</h2>
+      <p id="pinata-hint">Toque nela várias vezes para liberar suas recompensas</p>
+      <div class="progress-pill">
+        <div id="pinata-bar" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="pinata-stage">
+      <div class="rope"></div>
+      <button id="pinata-btn" class="pinata-wrapper" aria-label="Bater na piñata">
+        <svg viewBox="0 0 220 240" class="pinata-svg" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="110" cy="18" r="10" fill="none" stroke="#d97706" stroke-width="5" />
+          <polygon points="52,75 42,25 88,52" fill="#f472b6" />
+          <polygon points="57,68 50,35 80,53" fill="#fbcfe8" />
+          <polygon points="168,75 178,25 132,52" fill="#c084fc" />
+          <polygon points="163,68 170,35 140,53" fill="#f3e8ff" />
+
+          <rect x="42" y="48" width="136" height="142" rx="64" fill="#fb7185" />
+
+          <clipPath id="body-clip">
+            <rect x="42" y="48" width="136" height="142" rx="64" />
+          </clipPath>
+          <g clip-path="url(#body-clip)">
+            <rect x="35" y="45" width="150" height="32" fill="#f9a8d4" />
+            <rect x="35" y="77" width="150" height="30" fill="#fde047" />
+            <rect x="35" y="107" width="150" height="30" fill="#67e8f9" />
+            <rect x="35" y="137" width="150" height="30" fill="#c084fc" />
+            <rect x="35" y="167" width="150" height="30" fill="#fb7185" />
+          </g>
+
+          <circle cx="84" cy="116" r="7" fill="#1f2937" />
+          <circle cx="86" cy="114" r="2.2" fill="#ffffff" />
+          <circle cx="136" cy="116" r="7" fill="#1f2937" />
+          <circle cx="138" cy="114" r="2.2" fill="#ffffff" />
+
+          <ellipse cx="70" cy="127" rx="9" ry="5" fill="#f43f5e" opacity="0.45" />
+          <ellipse cx="150" cy="127" rx="9" ry="5" fill="#f43f5e" opacity="0.45" />
+
+          <polygon points="105,123 115,123 110,129" fill="#be185d" />
+          <path d="M 101 132 Q 105.5 138 110 132 Q 114.5 138 119 132" fill="none" stroke="#1f2937" stroke-width="3" stroke-linecap="round" />
+
+          <path d="M 65 186 L 60 218 L 72 212 L 80 222 L 90 212 L 100 224 L 110 212 L 120 224 L 130 212 L 140 222 L 148 212 L 160 218 L 155 186 Z" fill="#f472b6" />
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- Desbloqueio -->
+  <section id="screen-unlocked" class="screen">
+    <div class="intro-card">
+      <span class="badge-top">🎉 Piñata Aberta!</span>
+      <h2>Você desbloqueou <span>3 recompensas!</span></h2>
+      <p>Tudo certo por aqui.<br>Clique abaixo para conferir o que você ganhou.</p>
+      <button id="btn-check-rewards" class="btn-primary">Conferir recompensas ✨</button>
+      <button id="btn-back-intro" class="btn-link-subtle" type="button">← Voltar ao início</button>
+    </div>
+  </section>
+
+  <!-- Recompensas -->
+  <section id="screen-rewards" class="screen">
+    <div class="rewards-container">
+      <div class="rewards-nav">
+        <button id="btn-back-unlocked" class="btn-back" type="button">← Voltar</button>
+      </div>
+
+      <header class="rewards-header">
+        <span class="badge-top">Suas Recompensas</span>
+        <h2 id="rewards-subtitle">Valide a primeira para liberar as próximas</h2>
+      </header>
+
+      <!-- Voucher -->
+      <article class="reward-card voucher-card">
+        <div class="voucher-top">
+          <span class="reward-tag">Recompensa #01</span>
+          <h3>Vale-Presente</h3>
+          <p class="voucher-desc">
+            Dá à portadora o direito de escolher <strong>qualquer presente</strong> de sua preferência.
+          </p>
+
+          <ul class="voucher-clauses">
+            <li><strong>Condição obrigatória:</strong> Válido exclusivamente na presença física do emissor.</li>
+            <li><strong>Termos:</strong> Documento irrevogável, intransferível e sem prazo de validade.</li>
+          </ul>
+        </div>
+
+        <div class="voucher-divider">
+          <span></span>
+          <hr />
+          <span></span>
+        </div>
+
+        <div class="voucher-bottom">
+          <div id="scanner-box" class="scanner-box">
+            <button id="fingerprint-btn" class="fingerprint-btn" type="button" aria-label="Segure a digital para validar">
+              <svg class="progress-ring" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="44" />
+                <circle id="ring-progress" class="ring-fill" cx="50" cy="50" r="44" />
+              </svg>
+              <svg class="fingerprint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                <path d="M2 12a10 10 0 0 1 18-6" />
+                <path d="M2 16h.01" />
+                <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+                <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+                <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+                <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+              </svg>
+            </button>
+            <p id="scanner-label" class="scanner-label">Segure a digital para validar o voucher</p>
+          </div>
+
+          <div id="validated-stamp" class="validated-stamp hidden">
+            <span class="stamp-badge">✓ VOUCHER VALIDADO</span>
+            <small>Autenticado pela titular • Pronto para resgate presencial</small>
+          </div>
+        </div>
+      </article>
+
+      <!-- Mensagem -->
+      <article id="message-card" class="reward-card message-card hidden">
+        <span class="reward-tag">Recompensa #02</span>
+        <h3>Uma mensagem para você</h3>
+        <div class="message-body">
+          <p>
+            Ei, escrevi isso ao longo dos dias e reescrevi incontáveis vezes. Há pitadas da minha melancolia, mas peço que leve em consideração o fato de que não sou o tipo de pessoa que se importa com datas (não me importo nem mesmo com o meu aniversário) e acho que você sabe disso melhor do que ninguém.
+          </p>
+          <p>
+            Mesmo assim, por mais que eu não me renda ao clima de Natal, de Ano Novo ou de qualquer outra data que a maioria das pessoas fazem questão de celebrar, cá estou eu... E por mais que, pra mim, dias assim são dias normais, você é uma exceção e este dia é tão importante para você quanto para mim.
+          </p>
+          <p>
+            De um certo tempo pra cá, percebi que certas coisas não precisam se prender a rótulos ou expectativas e eu valorizo muito tudo isso que a gente construiu, pois isso me fez perceber o quão grato eu sou por conhecer você. Então, o que eu sinto é uma admiração enorme por alguém que se recusou a soltar a minha mão quando eu mesmo já não tinha forças para segurar, você foi meu porto seguro por mais tempo do que consigo lembrar. Por isso, querer o seu bem e torcer pela sua felicidade, de algum jeito é algo muito genuíno pra mim.
+          </p>
+          <p>
+            Assim sendo, quero te agradecer. Mesmo nas vezes em que o meu único instinto foi dar as costas e fugir, você escolheu acreditar em mim. Você ficou até mesmo quando eu estava sem armadura, exposto e fragilizado. Portanto, obrigado por ter acreditado em mim, por ter me procurado e, principalmente, por ter ficado, pois eu sei que você também é o tipo de pessoa que quer fugir e sumir.<br />
+            (e que bom que nunca perdemos contato, podemos considerar isso como uma intervenção divina)
+          </p>
+          <p>
+            Embora haja muito mais do que eu gostaria de te dizer, ainda espero que algum dia eu possa te falar pessoalmente, também espero que algum dia eu possa te abraçar (embora eu não goste de contato físico, mas eu te abraçaria sem hesitar), mas, por agora, feliz aniversário! Tenho muito orgulho de você e gosto muito de você. Você é a pessoa mais gentil e doce que conheci em toda a minha vida, não deixe que ninguém te diga o contrário.
+          </p>
+          <p class="signature">— Victor Manoel</p>
+        </div>
+      </article>
+
+      <!-- Minigame -->
+      <article id="game-reward-card" class="reward-card game-reward-card hidden">
+        <span class="reward-tag">Recompensa #03</span>
+        <h3>Mary Castle: Merge</h3>
+        <p class="game-reward-desc">
+         Vou começar admitindo que exagerei nisso. Sim, eu fiz um joguinho de combinar.
+        </p>
+        <button id="btn-open-merge" class="btn-primary">Jogar<br>Mary Castle: Merge 🏰</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- Merge -->
+  <section id="screen-merge" class="screen">
+    <div class="merge-container">
+      <div class="merge-topbar">
+        <div class="merge-nav-row">
+          <button id="btn-back-rewards" class="btn-back" type="button">← Voltar</button>
+
+          <div class="resource-pills">
+            <button id="btn-energy-pill" class="res-pill energy-pill locked-pill" type="button" title="Lojinha libera no Nível 4">
+              ⚡ <strong id="merge-energy">25</strong><span id="merge-energy-max">/25</span>
+            </button>
+            <button id="btn-gems-pill" class="res-pill gems-pill locked-pill" type="button" title="Lojinha libera no Nível 4">
+              💎 <strong id="merge-gems">15</strong> <span class="plus-dot">+</span>
+            </button>
+          </div>
+
+          <button id="btn-open-shop" class="btn-shop locked-shop-btn" type="button">🔒 Loja</button>
+        </div>
+      </div>
+
+      <header class="merge-header">
+        <div class="merge-title-row">
+          <span class="stat-pill">Descobertos: <strong id="merge-discovered">1/12</strong></span>
+        </div>
+        <p id="merge-tip" class="merge-tip"></p>
+      </header>
+
+      <div id="merge-chain" class="merge-chain"></div>
+      <div id="merge-board" class="merge-board"></div>
+      <div id="npc-orders-row" class="npc-orders-row"></div>
+    </div>
+
+    <!-- Pop-up NPC / Info de Item / Pergunta Nível 10 -->
+    <div id="npc-modal" class="modal-backdrop hidden">
+      <div id="npc-dialog-card" class="npc-dialog-card">
+        <div id="npc-dialog-icon" class="npc-dialog-icon">🔔</div>
+        <h3 id="npc-dialog-title">Chamar Cliente</h3>
+        <p id="npc-dialog-desc" class="npc-dialog-desc"></p>
+
+        <div id="npc-dialog-actions" class="npc-dialog-actions"></div>
+        <button id="btn-close-npc-modal" class="btn-link-subtle" style="margin-top: 10px;" type="button">Fechar</button>
+      </div>
+    </div>
+
+    <!-- Lojinha -->
+    <div id="shop-modal" class="modal-backdrop hidden">
+      <div class="shop-sheet">
+        <div class="shop-header">
+          <div>
+            <div class="shop-badge-row">
+              <span class="badge-top" style="margin-bottom: 4px;">Lojinha</span>
+              <button id="btn-vip-badge" class="vip-status-badge hidden" type="button" title="Ver detalhes do VIP">👑 VIP</button>
+            </div>
+            <h3 id="shop-title">Lojinha de Dopamina</h3>
+          </div>
+          <button id="btn-close-shop" class="btn-close-modal" type="button" aria-label="Fechar lojinha">✕</button>
+        </div>
+
+        <div class="shop-balance-bar">
+          <span>Saldo: <strong id="shop-gems-display">15</strong> 💎</span>
+          <span>Gasto total: <strong id="fake-spent-display">R$ 0,00</strong></span>
+        </div>
+
+        <div id="shop-catalog-view" class="shop-body">
+          <p class="shop-section-title">Usar Gemas</p>
+          <div class="shop-grid">
+            <div class="shop-item-row">
+              <span class="shop-info-btn" data-info-key="energy" role="button" tabindex="0" aria-label="Detalhes sobre energia">?</span>
+              <button id="btn-buy-energy" class="shop-item-card" type="button">
+                <span class="shop-item-icon">⚡</span>
+                <div class="shop-item-info">
+                  <strong id="energy-item-title">+10 Energia</strong>
+                  <small id="energy-item-sub">+5 por compra (máx. 50 💎)</small>
+                </div>
+                <span id="energy-cost-tag" class="price-tag gem-tag">10 💎</span>
+              </button>
+            </div>
+
+            <div class="shop-item-row">
+              <span class="shop-info-btn" data-info-key="generator" role="button" tabindex="0" aria-label="Detalhes sobre Melhorar Caixa de Presentes">?</span>
+              <button id="btn-upgrade-generator" class="shop-item-card" type="button">
+                <span class="shop-item-icon">🎁</span>
+                <div class="shop-item-info">
+                  <strong id="gen-upgrade-title">Melhorar Caixa de Presentes (Nv.2)</strong>
+                  <small id="gen-upgrade-desc">Passa a ter chance de gerar itens Nv.2</small>
+                </div>
+                <span id="gen-upgrade-tag" class="price-tag gem-tag">50 💎</span>
+              </button>
+            </div>
+
+            <div class="shop-item-row">
+              <span class="shop-info-btn" data-info-key="chest" role="button" tabindex="0" aria-label="Detalhes sobre Baú Misterioso">?</span>
+              <button id="btn-buy-chest" class="shop-item-card" type="button">
+                <span class="shop-item-icon">🧰</span>
+                <div class="shop-item-info">
+                  <strong id="chest-item-title">Baú Misterioso</strong>
+                  <small id="chest-item-sub">Libera no Nível 6</small>
+                </div>
+                <span id="chest-cost-tag" class="price-tag gem-tag">40 💎</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="shop-section-title" style="margin-top: 14px;">Comprar Gemas</p>
+          <div class="shop-grid">
+            <button class="shop-item-card pack-card" data-pack-id="small" data-pack-name="Mixaria de Gemas" data-pack-shop-title="40 gemas" data-pack-gems="40" data-pack-price="14.90" type="button">
+              <span class="shop-item-icon">💎</span>
+              <div class="shop-item-info">
+                <strong class="pack-base-title">40 gemas</strong>
+                <small class="pack-desc">Para matar a vontade</small>
+              </div>
+              <span class="price-tag cash-tag">R$ 14,90</span>
+            </button>
+
+            <button class="shop-item-card pack-card popular" data-pack-id="medium" data-pack-name="Tiquinho de Gemas" data-pack-shop-title="200 gemas" data-pack-gems="200" data-pack-price="59.90" type="button">
+              <span class="shop-item-icon">💰</span>
+              <div class="shop-item-info">
+                <strong class="pack-base-title">200 gemas</strong>
+                <small class="pack-desc">O favorito de quem não se controla</small>
+              </div>
+              <span class="price-tag cash-tag">R$ 59,90</span>
+            </button>
+
+            <button id="btn-whale-pack" class="shop-item-card pack-card whale" data-pack-id="whale" data-pack-name="Poucão de Gemas" data-pack-shop-title="400 gemas" data-pack-gems="400" data-pack-price="120.00" type="button">
+              <span class="shop-item-icon">👑</span>
+              <div class="shop-item-info">
+                <div class="pack-title-line">
+                  <strong id="whale-pack-title">400 gemas</strong>
+                  <span id="whale-bonus-pill" class="whale-bonus-pill hidden">✨ OFERTA</span>
+                </div>
+                <small id="whale-pack-desc" class="pack-desc">Para quem não gosta de economizar</small>
+              </div>
+              <span class="price-tag cash-tag">R$ 120,00</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="shop-checkout-view" class="checkout-view hidden">
+          <div class="store-pill">Play Store • Compra no App</div>
+
+          <div class="checkout-summary">
+            <div>
+              <strong id="checkout-item-name">Poucão de Gemas</strong>
+              <small id="checkout-item-sub">Merge (Edição Maria Isabel)</small>
+            </div>
+            <span id="checkout-item-price" class="checkout-price">R$ 120,00</span>
+          </div>
+
+          <div class="payment-method-box">
+            <span class="card-chip">💳</span>
+            <div>
+              <strong>Cartão Black do Victor •••• 0000</strong>
+              <small>Modo Anti-Microtransação ativado<br>Fatura 100% isenta</small>
+            </div>
+          </div>
+
+          <div id="checkout-action-area">
+            <button id="btn-confirm-fake-pay" class="btn-pay-now" type="button">
+              Confirmar Compra com 1 Toque ✨
+            </button>
+            <button id="btn-cancel-checkout" class="btn-link-subtle" type="button">Cancelar</button>
+          </div>
+
+          <div id="checkout-success-area" class="checkout-success hidden">
+            <div class="success-check">✓</div>
+            <strong>Pagamento Aprovado!</strong>
+            <p id="checkout-success-msg">Gemas creditadas com sucesso!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
