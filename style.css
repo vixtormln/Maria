@@ -1843,3 +1843,61 @@ h1, h2, h3 {
   font-size: 0.88rem;
   color: var(--text-muted);
 }
+
+/* Créditos Endgame em Tela Cheia (Nível 12) */
+.endgame-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #ffffff 0%, var(--pink-100) 48%, var(--pink-200) 100%);
+  animation: fadeIn 0.45s ease forwards;
+}
+
+.endgame-wall-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255, 245, 248, 0.32) 0%, rgba(255, 214, 231, 0.72) 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.endgame-overlay .stickers-wall {
+  z-index: 1;
+}
+
+.endgame-card {
+  position: relative;
+  z-index: 3;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2px solid #ffffff;
+  border-radius: 28px;
+  padding: 30px 24px;
+  max-width: 410px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 24px 55px rgba(219, 39, 119, 0.22);
+  animation: revealSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.endgame-card h2 {
+  font-size: 1.85rem;
+  color: var(--pink-600);
+  margin-bottom: 14px;
+}
+
+.endgame-message {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text-main);
+  font-size: 0.96rem;
+  line-height: 1.6;
+  margin-bottom: 22px;
+}

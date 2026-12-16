@@ -653,7 +653,9 @@ function registerDiscovery(level) {
 
     if (level === MERGE_ITEMS.length) {
       showMergeTip("🎉 Você construiu o Castelo (Nível Máximo 12)!", 6000);
-      confetti({ particleCount: 100, spread: 80, origin: { y: 0.6 } });
+      setTimeout(() => {
+        openLevel12EndgameScreen();
+      }, 450);
     }
   }
 
@@ -2254,9 +2256,125 @@ btnConfirmFakePay.addEventListener("click", () => {
 });
 
 // ==========================================
-// MODO DEBUG: SPAWNAR 1 ITEM POR VEZ DISPARANDO EVENTOS
+// ENDGAME NÍVEL 12: TELA CHEIA + FIGURINHAS + CONFETES
 // ==========================================
-const DEBUG_SPAWN_KEY = "d";
+const endgameScreenEl = document.getElementById("endgame-screen");
+const endgameStickersWallEl = document.getElementById("endgame-stickers-wall");
+const btnEndgameContinue = document.getElementById("btn-endgame-continue");
+
+let endgameStickerInterval = null;
+let endgameConfettiInterval = null;
+
+function spawnEndgameSticker(initialProgressSeconds = 0) {
+  if (!endgameStickersWallEl) return;
+
+  const laneCount = window.innerWidth >= 768 ? 6 : 4;
+  const lane = pickLane(laneCount);
+  const stickerNum = getNextStickerNumber();
+
+  const tile = document.createElement("div");
+  tile.className = "floating-sticker";
+
+  const laneCenterPercent = ((lane + 0.5) * 100) / laneCount;
+  tile.style.left = `${laneCenterPercent}%`;
+
+  const duration = 15;
+  tile.style.setProperty("--rise-duration", `${duration}s`);
+
+  if (initialProgressSeconds > 0) {
+    tile.style.animationDelay = `-${initialProgressSeconds}s`;
+  }
+
+  const img = document.createElement("img");
+  img.alt = "";
+  img.loading = "eager";
+  img.src = `stickers/sticker_${stickerNum}.webp`;
+
+  img.onerror = () => {
+    tile.innerHTML = `<span class="sticker-fallback">🐱</span>`;
+  };
+
+  tile.appendChild(img);
+  endgameStickersWallEl.appendChild(tile);
+
+  tile.addEventListener("animationend", () => {
+    tile.remove();
+  });
+}
+
+function startEndgameVisuals() {
+  stopEndgameVisuals();
+  if (!endgameStickersWallEl) return;
+
+  endgameStickersWallEl.innerHTML = "";
+  [1.5, 3.8, 6.1, 8.4, 10.7, 13.0].forEach((offset) => spawnEndgameSticker(offset));
+
+  endgameStickerInterval = setInterval(() => {
+    if (!document.hidden && endgameScreenEl && !endgameScreenEl.classList.contains("hidden")) {
+      spawnEndgameSticker(0);
+    }
+  }, 1400);
+
+  if (typeof confetti === "function") {
+    confetti({
+      particleCount: 110,
+      spread: 85,
+      origin: { y: 0.45 },
+      colors: ["#f472b6", "#db2777", "#fde047", "#67e8f9", "#c084fc"]
+    });
+
+    endgameConfettiInterval = setInterval(() => {
+      if (!document.hidden && endgameScreenEl && !endgameScreenEl.classList.contains("hidden")) {
+        confetti({
+          particleCount: 28,
+          angle: 60 + Math.random() * 60,
+          spread: 70,
+          origin: { x: Math.random(), y: -0.05 }
+        });
+      }
+    }, 1800);
+  }
+}
+
+function stopEndgameVisuals() {
+  if (endgameStickerInterval) {
+    clearInterval(endgameStickerInterval);
+    endgameStickerInterval = null;
+  }
+  if (endgameConfettiInterval) {
+    clearInterval(endgameConfettiInterval);
+    endgameConfettiInterval = null;
+  }
+  if (endgameStickersWallEl) {
+    endgameStickersWallEl.innerHTML = "";
+  }
+}
+
+function openLevel12EndgameScreen() {
+  if (!endgameScreenEl) return;
+  closeShopModal();
+  closeNpcModal();
+  endgameScreenEl.classList.remove("hidden");
+  screenMerge.classList.add("modal-open");
+  startEndgameVisuals();
+}
+
+function closeLevel12EndgameScreen() {
+  if (!endgameScreenEl) return;
+  endgameScreenEl.classList.add("hidden");
+  stopEndgameVisuals();
+  if (shopModal.classList.contains("hidden") && npcModalEl.classList.contains("hidden")) {
+    screenMerge.classList.remove("modal-open");
+  }
+}
+
+if (btnEndgameContinue) {
+  btnEndgameContinue.addEventListener("click", closeLevel12EndgameScreen);
+}
+
+// ==========================================
+// MODO DEBUG: SPAWNAR 1 ITEM POR VEZ (SHIFT + L)
+// ==========================================
 let debugTargetLevel = 1;
 
 function spawnNextDebugItem() {
@@ -2289,7 +2407,14 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
-  if (event.key.toLowerCase() === DEBUG_SPAWN_KEY && !event.repeat) {
+  if (
+    event.shiftKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    event.key.toLowerCase() === "l" &&
+    !event.repeat
+  ) {
     spawnNextDebugItem();
   }
 });
