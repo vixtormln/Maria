@@ -617,13 +617,6 @@ h1, h2, h3 {
   pointer-events: none;
 }
 
-#screen-merge.modal-open .merge-tip {
-  position: relative;
-  z-index: 110;
-  color: #ffffff;
-  text-shadow: 0 2px 8px rgba(59, 29, 46, 0.55);
-}
-
 .res-pill {
   border: 1.5px solid #ffffff;
   background: rgba(255, 255, 255, 0.94);
@@ -704,6 +697,7 @@ h1, h2, h3 {
 
 .merge-header {
   text-align: center;
+  position: relative;
 }
 
 .merge-title-row {
@@ -753,17 +747,54 @@ h1, h2, h3 {
 }
 
 .merge-tip {
-  font-size: 0.8rem;
+  margin-top: 8px;
+  height: 44px;
+  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
   font-weight: 600;
-  color: var(--text-muted);
-  margin-top: 4px;
-  min-height: 1.35em;
+  line-height: 1.25;
+  color: var(--pink-600);
+  text-align: center;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid var(--pink-200);
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(219, 39, 119, 0.08);
+  overflow: hidden;
   opacity: 0;
-  transition: opacity 0.35s ease;
+  visibility: hidden;
+  transition: opacity 0.16s ease;
 }
 
 .merge-tip.visible {
   opacity: 1;
+  visibility: visible;
+}
+
+.achievements-feedback {
+  min-height: 28px;
+  margin-bottom: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #fdf2f8;
+  border: 1px solid var(--pink-200);
+  color: var(--pink-600);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.16s ease;
+}
+
+.achievements-feedback.visible {
+  opacity: 1;
+  visibility: visible;
 }
 
 .merge-chain {
@@ -1124,30 +1155,181 @@ h1, h2, h3 {
 
 .btn-swap-order {
   position: absolute;
-  top: 7px;
-  left: 7px;
+  top: 6px;
+  left: 6px;
   z-index: 4;
-  border: 1.5px solid var(--pink-100);
-  background: rgba(255, 255, 255, 0.95);
-  color: var(--text-muted);
-  font-family: 'Fredoka', sans-serif;
-  font-size: 0.64rem;
-  font-weight: 600;
-  padding: 3px 7px;
-  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--pink-200);
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  line-height: 1;
   cursor: pointer;
-  box-shadow: 0 3px 8px rgba(59, 29, 46, 0.08);
+  box-shadow: 0 4px 10px rgba(59, 29, 46, 0.12);
   transition: transform 0.14s ease, border-color 0.2s ease;
 }
 
 .btn-swap-order:active {
-  transform: scale(0.93);
+  transform: scale(0.92);
 }
 
 .btn-swap-order.on-cooldown {
+  width: auto;
+  height: auto;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 600;
   border-color: #fde68a;
   background: #fffbeb;
   color: #b45309;
+}
+
+.btn-achievements {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--pink-600);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 0.76rem;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(219, 39, 119, 0.08);
+}
+
+.btn-reset-mini {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(219, 39, 119, 0.08);
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+
+.btn-reset-mini:hover,
+.btn-reset-mini:active {
+  color: var(--pink-600);
+}
+
+.btn-reset-mini:active {
+  transform: scale(0.92);
+}
+
+.achievements-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(239, 68, 68, 0.35);
+}
+
+.achievements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.achievement-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--pink-100);
+  background: var(--pink-50);
+}
+
+.achievement-item.claimable {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.achievement-item.unlocked {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.achievement-item.locked {
+  opacity: 0.62;
+}
+
+.achievement-item strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text-main);
+}
+
+.achievement-item small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.achievement-reward {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0284c7;
+  background: #e0f2fe;
+  padding: 5px 9px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.achievement-reward.claimed-tag {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.btn-claim-achievement {
+  border: none;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f59e0b, #ec4899);
+  box-shadow: 0 4px 10px rgba(236, 72, 153, 0.25);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-claim-achievement:active {
+  transform: scale(0.95);
 }
 
 .npc-avatar-wrap {
