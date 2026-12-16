@@ -4,8 +4,7 @@ const HITS_TO_BREAK = 7;
 function vibrateSafely(pattern) {
   try {
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      const adjusted = typeof pattern === "number" ? Math.max(pattern, 45) : pattern;
-      navigator.vibrate(adjusted);
+      navigator.vibrate(pattern);
     }
   } catch (_) {
   }
