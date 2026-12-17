@@ -2213,7 +2213,7 @@ function openLevel10QuestionModal() {
     });
 
     showMergeTip(
-      `👑 +${VIP_REWARD_GEMS} 💎 e VIP ativado!`,
+      `+${VIP_REWARD_GEMS} 💎 e 👑 VIP ativado!`,
       5500
     );
   });
