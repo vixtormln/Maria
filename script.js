@@ -175,6 +175,7 @@ document.getElementById("btn-open-merge").addEventListener("click", () => {
 });
 
 document.getElementById("btn-back-rewards").addEventListener("click", () => {
+  if (isCollapsing) return;
   cleanupDragState(false);
   closeShopModal();
   closeNpcModal();
@@ -1528,6 +1529,7 @@ function setupNpcSlots() {
 }
 
 function renderNpcSlot(slotIdx, animateEnter = false) {
+  if (isCollapsing) return;
   const wrap = npcSlotWrappers[slotIdx];
   if (!wrap) return;
 
@@ -1665,6 +1667,7 @@ setInterval(() => {
 }, 1000);
 
 function spawnNpcInSlot(slotIdx, forcedSpec = null, forcedAvatar = null, excludeAvatar = null) {
+  if (isCollapsing) return;
   if (npcSpawnTimers[slotIdx]) {
     clearTimeout(npcSpawnTimers[slotIdx]);
     npcSpawnTimers[slotIdx] = null;
@@ -1710,6 +1713,7 @@ function spawnNpcInSlot(slotIdx, forcedSpec = null, forcedAvatar = null, exclude
 }
 
 function scheduleNpcSpawn(slotIdx, delayMs) {
+  if (isCollapsing) return;
   if (npcSpawnTimers[slotIdx]) {
     clearTimeout(npcSpawnTimers[slotIdx]);
   }
@@ -2345,6 +2349,7 @@ function throwTomatoAtNpc(slotIdx) {
 
   flightAnim.onfinish = () => {
     tomatoEl.remove();
+    if (isCollapsing || npcOrders[slotIdx] !== order) return;
 
     const currentAvatarWrap = npcSlotWrappers[slotIdx]?.querySelector(".npc-avatar-wrap");
     if (currentAvatarWrap) {
@@ -2355,15 +2360,17 @@ function throwTomatoAtNpc(slotIdx) {
       currentAvatarWrap.appendChild(splat);
     }
 
-    showMergeTip("🍅 Ploft! Novo cliente a caminho!");
+    showMergeTip("🍅 Ploft!");
 
     setTimeout(() => {
+      if (isCollapsing || npcOrders[slotIdx] !== order) return;
       const slotEl = npcSlotWrappers[slotIdx]?.querySelector(".npc-slot");
       if (slotEl) {
         slotEl.classList.add("npc-leave");
       }
 
       setTimeout(() => {
+        if (isCollapsing || npcOrders[slotIdx] !== order) return;
         const otherOrder = npcOrders[1 - slotIdx];
         const excludeLevels = [oldLevel];
         if (otherOrder) excludeLevels.push(otherOrder.level);
@@ -2497,6 +2504,7 @@ function buildInitialBoard() {
 }
 
 function resetMergeGame() {
+  restoreAfterCollapse();
   cleanupDragState(false);
 
   npcSpawnTimers.forEach((timerId, idx) => {
@@ -2805,6 +2813,8 @@ function createBoardCellElement(cell, idx) {
 }
 
 function renderMergeBoard() {
+  if (isCollapsing) return;
+
   mergeBoardEl.style.touchAction = "none";
   mergeBoardEl.innerHTML = "";
 
@@ -2935,8 +2945,11 @@ function getCellIndexFromPoint(x, y) {
 
 function clearDragHighlights() {
   highlightedCellIdx = null;
+  if (dragGhost) {
+    dragGhost.classList.remove("castle-hover-shake");
+  }
   Array.from(mergeBoardEl.children).forEach((cell) => {
-    cell.classList.remove("drag-over-valid", "drag-over-move");
+    cell.classList.remove("drag-over-valid", "drag-over-move", "castle-hover-shake");
   });
 }
 
@@ -2979,8 +2992,16 @@ function updateDragFrame() {
   const targetIdx = getCellIndexFromPoint(latestPointerX, latestPointerY);
   if (targetIdx !== highlightedCellIdx) {
     if (highlightedCellIdx !== null && mergeBoardEl.children[highlightedCellIdx]) {
-      mergeBoardEl.children[highlightedCellIdx].classList.remove("drag-over-valid", "drag-over-move");
+      mergeBoardEl.children[highlightedCellIdx].classList.remove(
+        "drag-over-valid",
+        "drag-over-move",
+        "castle-hover-shake"
+      );
     }
+    if (dragSourceIndex !== null && mergeBoardEl.children[dragSourceIndex]) {
+      mergeBoardEl.children[dragSourceIndex].classList.remove("castle-hover-shake");
+    }
+    dragGhost.classList.remove("castle-hover-shake");
     highlightedCellIdx = null;
 
     if (targetIdx !== null && targetIdx !== dragSourceIndex && targetIdx !== GENERATOR_INDEX) {
@@ -2994,9 +3015,16 @@ function updateDragFrame() {
         dstCell &&
         dstCell.type === "item" &&
         dstCell.level === srcCell.level &&
-        srcCell.level < MERGE_ITEMS.length
+        srcCell.level <= MERGE_ITEMS.length
       ) {
         targetCellEl.classList.add("drag-over-valid");
+        if (srcCell.level === MERGE_ITEMS.length) {
+          targetCellEl.classList.add("castle-hover-shake");
+          if (mergeBoardEl.children[dragSourceIndex]) {
+            mergeBoardEl.children[dragSourceIndex].classList.add("castle-hover-shake");
+          }
+          dragGhost.classList.add("castle-hover-shake");
+        }
         highlightedCellIdx = targetIdx;
       } else if (targetCellEl && dstCell === null) {
         targetCellEl.classList.add("drag-over-move");
@@ -3047,7 +3075,10 @@ function handleWindowPointerMove(e) {
     const info = MERGE_ITEMS[cell.level - 1];
     dragGhost = document.createElement("div");
     dragGhost.className = "drag-ghost";
-    dragGhost.textContent = info.emoji;
+    const ghostInner = document.createElement("span");
+    ghostInner.className = "drag-ghost-inner";
+    ghostInner.textContent = info.emoji;
+    dragGhost.appendChild(ghostInner);
     dragGhost.style.position = "fixed";
     dragGhost.style.left = "0px";
     dragGhost.style.top = "0px";
@@ -3100,7 +3131,7 @@ function handleWindowPointerUp(e) {
         clickedCell &&
         clickedCell.type === "item" &&
         prevCell.level === clickedCell.level &&
-        prevCell.level < MERGE_ITEMS.length;
+        prevCell.level <= MERGE_ITEMS.length;
 
       if (canMergeByClick) {
         attemptMoveOrMerge(selectedIndex, fromIdx);
@@ -3167,7 +3198,408 @@ function hitAdjacentCrates(centerIdx) {
   }
 }
 
+// Colapso Endgame (Nv.12 + Nv.12)
+let isCollapsing = false;
+let collapseTimeouts = [];
+let collapseAnimations = [];
+let collapseOverlayEl = null;
+
+function scheduleCollapseStep(fn, delayMs) {
+  const id = setTimeout(fn, delayMs);
+  collapseTimeouts.push(id);
+  return id;
+}
+
+function trackCollapseAnim(el, keyframes, options) {
+  if (!el || typeof el.animate !== "function") return null;
+  const anim = el.animate(keyframes, options);
+  collapseAnimations.push(anim);
+  return anim;
+}
+
+function spawnCollapseShatter(originX, originY) {
+  const flash = document.createElement("div");
+  flash.className = "collapse-flash";
+  flash.style.left = `${originX}px`;
+  flash.style.top = `${originY}px`;
+  document.body.appendChild(flash);
+
+  const flashAnim = trackCollapseAnim(
+    flash,
+    [
+      { transform: "translate(-50%, -50%) scale(0.3)", opacity: 0.92 },
+      { transform: "translate(-50%, -50%) scale(1.9)", opacity: 0 }
+    ],
+    { duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }
+  );
+  if (flashAnim) flashAnim.onfinish = () => flash.remove();
+  else setTimeout(() => flash.remove(), 260);
+
+  const wave = document.createElement("div");
+  wave.className = "collapse-shockwave";
+  wave.style.left = `${originX}px`;
+  wave.style.top = `${originY}px`;
+  document.body.appendChild(wave);
+
+  const waveAnim = trackCollapseAnim(
+    wave,
+    [
+      { transform: "translate(-50%, -50%) scale(0.15)", opacity: 0.95 },
+      { transform: "translate(-50%, -50%) scale(3.2)", opacity: 0 }
+    ],
+    { duration: 500, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" }
+  );
+  if (waveAnim) waveAnim.onfinish = () => wave.remove();
+  else setTimeout(() => wave.remove(), 520);
+
+  const shardShapes = [
+    "polygon(12% 0%, 100% 18%, 82% 100%, 0% 76%)",
+    "polygon(50% 0%, 100% 62%, 34% 100%, 0% 38%)",
+    "polygon(0% 14%, 86% 0%, 100% 78%, 24% 100%)",
+    "polygon(28% 0%, 96% 24%, 72% 100%, 6% 68%)",
+    "polygon(0% 42%, 68% 0%, 100% 48%, 38% 100%)"
+  ];
+
+  const shardPalettes = [
+    ["#ffffff", "#e2e8f0"],
+    ["#f8fafc", "#cbd5e1"],
+    ["#fce7f3", "#f472b6"],
+    ["#f472b6", "#db2777"],
+    ["#fef3c7", "#f59e0b"],
+    ["#e2e8f0", "#94a3b8"]
+  ];
+
+  const totalShards = 34;
+  for (let i = 0; i < totalShards; i++) {
+    const isFine = i >= 20;
+    const shard = document.createElement("span");
+    shard.className = "collapse-shard";
+
+    const w = isFine ? 5 + Math.random() * 5 : 10 + Math.random() * 11;
+    const h = isFine ? 4 + Math.random() * 5 : 7 + Math.random() * 10;
+    const [c1, c2] = shardPalettes[i % shardPalettes.length];
+
+    shard.style.width = `${w.toFixed(1)}px`;
+    shard.style.height = `${h.toFixed(1)}px`;
+    shard.style.left = `${originX}px`;
+    shard.style.top = `${originY}px`;
+    shard.style.clipPath = shardShapes[i % shardShapes.length];
+    shard.style.background = `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
+    document.body.appendChild(shard);
+
+    const angle = (Math.PI * 2 * i) / totalShards + (Math.random() * 0.28 - 0.14);
+    const dist = isFine ? 105 + Math.random() * 125 : 65 + Math.random() * 110;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    const lift = 18 + Math.random() * 28;
+    const gravity = isFine ? 65 + Math.random() * 55 : 90 + Math.random() * 65;
+    const rot = (Math.random() > 0.5 ? 1 : -1) * (160 + Math.random() * 280);
+    const dur = isFine ? 560 + Math.random() * 220 : 680 + Math.random() * 260;
+
+    const anim = trackCollapseAnim(
+      shard,
+      [
+        {
+          transform: "translate(-50%, -50%) scale(0.7) rotate(0deg)",
+          opacity: 1
+        },
+        {
+          transform: `translate(calc(-50% + ${(dx * 0.62).toFixed(1)}px), calc(-50% + ${(dy * 0.58 - lift).toFixed(1)}px)) scale(1) rotate(${(rot * 0.45).toFixed(0)}deg)`,
+          opacity: 1,
+          offset: 0.36
+        },
+        {
+          transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${(dy + gravity).toFixed(1)}px)) scale(0.28) rotate(${rot.toFixed(0)}deg)`,
+          opacity: 0
+        }
+      ],
+      {
+        duration: dur,
+        easing: "cubic-bezier(0.2, 0.72, 0.35, 1)",
+        fill: "forwards"
+      }
+    );
+
+    if (anim) anim.onfinish = () => shard.remove();
+    else setTimeout(() => shard.remove(), dur + 40);
+  }
+}
+
+function getOrCreateCollapseOverlay() {
+  if (collapseOverlayEl) return collapseOverlayEl;
+
+  const overlay = document.createElement("div");
+  overlay.id = "collapse-end-overlay";
+  overlay.className = "collapse-end-overlay hidden";
+  overlay.setAttribute("aria-live", "polite");
+  overlay.innerHTML = `
+    <div id="collapse-message-box" class="collapse-message-box">
+      <p class="collapse-credits-text">
+        Você já estava no nível máximo, não há nada depois disso.
+      </p>
+    </div>
+
+    <div id="collapse-replay-wrap" class="collapse-replay-wrap hidden">
+      <button id="btn-collapse-replay" class="btn-collapse-replay" type="button" aria-label="Jogar novamente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+      <span class="collapse-replay-label">Jogar novamente</span>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  const replayBtn = overlay.querySelector("#btn-collapse-replay");
+  replayBtn.addEventListener("click", () => {
+    vibrateSafely(30);
+    replayBtn.disabled = true;
+    overlay.classList.add("fade-out");
+    setTimeout(() => {
+      replayBtn.disabled = false;
+      resetMergeGame();
+    }, 320);
+  });
+
+  collapseOverlayEl = overlay;
+  return overlay;
+}
+
+function restoreAfterCollapse() {
+  collapseTimeouts.forEach((id) => clearTimeout(id));
+  collapseTimeouts = [];
+
+  collapseAnimations.forEach((anim) => {
+    try {
+      anim.cancel();
+    } catch (_) {}
+  });
+  collapseAnimations = [];
+
+  document
+    .querySelectorAll(".collapse-shard, .collapse-shockwave, .collapse-flash")
+    .forEach((el) => el.remove());
+
+  isCollapsing = false;
+  document.body.classList.remove("collapse-lock");
+  screenMerge.classList.remove("collapse-active");
+
+  const containerEl = screenMerge.querySelector(".merge-container");
+  if (containerEl) {
+    containerEl.classList.remove("collapse-shake-soft", "collapse-shake-hard");
+    containerEl.style.opacity = "";
+    containerEl.style.transform = "";
+  }
+
+  mergeChainEl.classList.remove("container-shell-broken");
+  mergeBoardEl.classList.remove("container-shell-broken");
+
+  if (collapseOverlayEl) {
+    collapseOverlayEl.classList.add("hidden");
+    collapseOverlayEl.classList.remove("fade-out");
+
+    const msgBox = collapseOverlayEl.querySelector("#collapse-message-box");
+    const replayWrap = collapseOverlayEl.querySelector("#collapse-replay-wrap");
+    const replayBtn = collapseOverlayEl.querySelector("#btn-collapse-replay");
+
+    msgBox.classList.remove("hidden", "show", "leave");
+    replayWrap.classList.add("hidden");
+    replayWrap.classList.remove("show");
+    replayBtn.disabled = false;
+  }
+}
+
+function triggerLevel12Collapse(fromIdx, toIdx) {
+  if (isCollapsing) return;
+  isCollapsing = true;
+
+  npcSpawnTimers.forEach((timerId, idx) => {
+    if (timerId) clearTimeout(timerId);
+    npcSpawnTimers[idx] = null;
+  });
+
+  cleanupDragState(false);
+  closeShopModal();
+  closeNpcModal();
+  closeAchievementsModal();
+  closeLevel12EndgameScreen();
+  selectedIndex = null;
+
+  Array.from(mergeBoardEl.children).forEach((el) => el.classList.remove("selected"));
+  if (tipTimeoutId) clearTimeout(tipTimeoutId);
+  if (mergeTipEl) mergeTipEl.classList.remove("visible");
+
+  document.body.classList.add("collapse-lock");
+  screenMerge.classList.add("collapse-active");
+
+  const containerEl = screenMerge.querySelector(".merge-container");
+  const topbarEl = screenMerge.querySelector(".merge-topbar");
+  const headerEl = screenMerge.querySelector(".merge-header");
+  const chainSlots = Array.from(mergeChainEl.querySelectorAll(".chain-slot"));
+  const boardCells = Array.from(mergeBoardEl.querySelectorAll(".merge-cell"));
+  const npcWraps = Array.from(npcOrdersRowEl.querySelectorAll(".npc-slot-wrap"));
+
+  const targetCell = mergeBoardEl.children[toIdx];
+  const srcCell = mergeBoardEl.children[fromIdx];
+  const targetRect = targetCell ? targetCell.getBoundingClientRect() : null;
+  const burstX = targetRect ? targetRect.left + targetRect.width * 0.5 : window.innerWidth * 0.5;
+  const burstY = targetRect ? targetRect.top + targetRect.height * 0.5 : window.innerHeight * 0.45;
+
+  // Coleta as peças e calcula destino de queda e arremesso lateral
+  const pieces = [];
+  const halfW = window.innerWidth * 0.5;
+  const addPiece = (el, sideOverride = null, isLight = false) => {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const centerX = rect.left + rect.width * 0.5;
+    const dir = sideOverride !== null ? sideOverride : centerX < halfW ? -1 : 1;
+
+    pieces.push({
+      el,
+      dir,
+      dropX: Math.random() * 28 - 14,
+      dropY: isLight ? 20 + Math.random() * 35 : 34 + Math.random() * 78,
+      dropRot: Math.random() * 44 - 22,
+      dropDelay: Math.random() * 300,
+      dropDur: 560 + Math.random() * 220,
+      sweepDelay: Math.random() * 170,
+      sweepDur: 460 + Math.random() * 170,
+      sweepX: dir * (window.innerWidth + 240 + Math.random() * 140),
+      sweepYOffset: Math.random() * 150 - 65,
+      sweepRotOffset: dir * (75 + Math.random() * 135),
+      dropAnim: null
+    });
+  };
+
+  addPiece(topbarEl, -1, true);
+  addPiece(headerEl, 1, true);
+  chainSlots.forEach((el) => addPiece(el, null, true));
+  boardCells.forEach((el) => addPiece(el, null, false));
+  npcWraps.forEach((el) => addPiece(el, null, true));
+
+  // Impacto inicial nos dois Castelos
+  vibrateSafely([35, 25, 60]);
+  [srcCell, targetCell].forEach((el) => {
+    if (!el) return;
+    trackCollapseAnim(
+      el,
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.22)" },
+        { transform: "scale(0.95)" },
+        { transform: "scale(1)" }
+      ],
+      { duration: 280, easing: "ease-out" }
+    );
+  });
+
+  // Etapa 1: tremor crescente
+  scheduleCollapseStep(() => {
+    if (containerEl) containerEl.classList.add("collapse-shake-soft");
+    vibrateSafely(25);
+  }, 260);
+
+  scheduleCollapseStep(() => {
+    if (containerEl) {
+      containerEl.classList.remove("collapse-shake-soft");
+      containerEl.classList.add("collapse-shake-hard");
+    }
+    vibrateSafely([40, 20, 55, 20, 75]);
+  }, 900);
+
+  // Etapa 2: tudo desmorona
+  scheduleCollapseStep(() => {
+    if (containerEl) {
+      containerEl.classList.remove("collapse-shake-hard");
+    }
+    mergeChainEl.classList.add("container-shell-broken");
+    mergeBoardEl.classList.add("container-shell-broken");
+    spawnCollapseShatter(burstX, burstY);
+    vibrateSafely([50, 25, 80]);
+
+    pieces.forEach((p) => {
+      p.dropAnim = trackCollapseAnim(
+        p.el,
+        [
+          { transform: "translate(0px, 0px) rotate(0deg)" },
+          { transform: `translate(${p.dropX.toFixed(1)}px, ${p.dropY.toFixed(1)}px) rotate(${p.dropRot.toFixed(1)}deg)` }
+        ],
+        {
+          duration: p.dropDur,
+          delay: p.dropDelay,
+          easing: "cubic-bezier(0.55, 0.05, 0.68, 0.19)",
+          fill: "forwards"
+        }
+      );
+    });
+  }, 1600);
+
+  // Etapa 3: tudo é arremessado para os lados
+  scheduleCollapseStep(() => {
+    vibrateSafely([45, 30, 85]);
+
+    pieces.forEach((p) => {
+      scheduleCollapseStep(() => {
+        const startTransform = `translate(${p.dropX.toFixed(1)}px, ${p.dropY.toFixed(1)}px) rotate(${p.dropRot.toFixed(1)}deg)`;
+        const endTransform = `translate(${p.sweepX.toFixed(1)}px, ${(p.dropY + p.sweepYOffset).toFixed(1)}px) rotate(${(p.dropRot + p.sweepRotOffset).toFixed(1)}deg)`;
+
+        if (p.dropAnim) p.dropAnim.cancel();
+        trackCollapseAnim(
+          p.el,
+          [
+            { transform: startTransform, opacity: 1 },
+            { transform: endTransform, opacity: 0 }
+          ],
+          {
+            duration: p.sweepDur,
+            easing: "cubic-bezier(0.4, 0, 1, 1)",
+            fill: "forwards"
+          }
+        );
+      }, p.sweepDelay);
+    });
+  }, 2650);
+
+  // Etapa 4: mensagem de créditos sobe -> some -> botão de replay no centro
+  scheduleCollapseStep(() => {
+    if (containerEl) containerEl.style.opacity = "0";
+
+    const overlay = getOrCreateCollapseOverlay();
+    const msgBox = overlay.querySelector("#collapse-message-box");
+    const replayWrap = overlay.querySelector("#collapse-replay-wrap");
+
+    overlay.classList.remove("hidden", "fade-out");
+    msgBox.classList.remove("hidden", "leave");
+    replayWrap.classList.add("hidden");
+    replayWrap.classList.remove("show");
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        msgBox.classList.add("show");
+      });
+    });
+
+    // Segura tempo de leitura e sobe/desaparece
+    scheduleCollapseStep(() => {
+      msgBox.classList.add("leave");
+
+      scheduleCollapseStep(() => {
+        msgBox.classList.add("hidden");
+        replayWrap.classList.remove("hidden");
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            replayWrap.classList.add("show");
+          });
+        });
+      }, 620);
+    }, 3400);
+  }, 3450);
+}
+
 function attemptMoveOrMerge(fromIdx, toIdx) {
+  if (isCollapsing) return;
   if (fromIdx === toIdx || toIdx === GENERATOR_INDEX) return;
 
   const srcCell = board[fromIdx];
@@ -3182,7 +3614,12 @@ function attemptMoveOrMerge(fromIdx, toIdx) {
     return;
   }
 
-  if (dstCell.type === "item" && srcCell.level === dstCell.level && srcCell.level < MERGE_ITEMS.length) {
+  if (dstCell.type === "item" && srcCell.level === dstCell.level) {
+    if (srcCell.level >= MERGE_ITEMS.length) {
+      triggerLevel12Collapse(fromIdx, toIdx);
+      return;
+    }
+
     const wasFrozen = dstCell.frozen;
     const newLevel = srcCell.level + 1;
 
@@ -3546,6 +3983,7 @@ if (btnEndgameContinue) {
 let debugTargetLevel = 1;
 
 function spawnNextDebugItem() {
+  if (isCollapsing) return;
   const emptyIdx = board.findIndex((cell, idx) => idx !== GENERATOR_INDEX && cell === null);
   if (emptyIdx === -1) {
     showMergeTip("⚠️ Tabuleiro cheio para spawnar item de debug!");
