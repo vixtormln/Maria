@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
 
@@ -277,10 +277,11 @@
         </div>
 
         <div id="shop-catalog-view" class="shop-body">
+          <div id="shop-feedback" class="shop-feedback" aria-live="polite"></div>
           <p class="shop-section-title">Usar Gemas</p>
           <div class="shop-grid">
             <div class="shop-item-row">
-              <span class="shop-info-btn" data-info-key="energy" role="button" tabindex="0" aria-label="Detalhes sobre energia">?</span>
+              <span class="shop-info-btn" data-info-key="energy" role="button" tabindex="0" aria-label="Detalhes sobre Energia">?</span>
               <button id="btn-buy-energy" class="shop-item-card" type="button">
                 <span class="shop-item-icon">⚡</span>
                 <div class="shop-item-info">
@@ -297,9 +298,9 @@
                 <span class="shop-item-icon">🎁</span>
                 <div class="shop-item-info">
                   <strong id="gen-upgrade-title">Melhorar Caixa de Presentes (Nv.2)</strong>
-                  <small id="gen-upgrade-desc">Passa a ter chance de gerar itens Nv.2</small>
+                  <small id="gen-upgrade-desc">Bloqueado até o Nível 5</small>
                 </div>
-                <span id="gen-upgrade-tag" class="price-tag gem-tag">50 💎</span>
+                <span id="gen-upgrade-tag" class="price-tag gem-tag">🔒 40 💎</span>
               </button>
             </div>
 
@@ -309,9 +310,9 @@
                 <span class="shop-item-icon">🧰</span>
                 <div class="shop-item-info">
                   <strong id="chest-item-title">Baú Misterioso</strong>
-                  <small id="chest-item-sub">Libera no Nível 6</small>
+                  <small id="chest-item-sub">Libera no Nível 7</small>
                 </div>
-                <span id="chest-cost-tag" class="price-tag gem-tag">40 💎</span>
+                <span id="chest-cost-tag" class="price-tag gem-tag">45 💎</span>
               </button>
             </div>
           </div>
@@ -396,7 +397,8 @@
         <div class="endgame-message">
           <p>Uau, você realmente chegou até o final! Inacreditável.</p>
           <p>Eu irei ficar muito feliz se você me disser que chegou até aqui.</p>
-          <p>Não há muito mais o que fazer e eu não esperava que você fosse chegar tão longe, eu estou orgulhoso e feliz por isso.</p>
+          <p>Não há muito mais o que fazer e eu não esperava que você fosse chegar tão longe nesse joguinho, eu estou orgulhoso e feliz por isso.</p>
+          <p>Obrigado por jogar!</p>
         </div>
         <button id="btn-endgame-continue" class="btn-primary" type="button">
           Continuar no tabuleiro ✨
@@ -406,6 +408,6 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

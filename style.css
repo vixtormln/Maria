@@ -617,6 +617,10 @@ h1, h2, h3 {
   pointer-events: none;
 }
 
+#screen-merge.energy-modal-open .resource-pills {
+  z-index: 125;
+}
+
 .res-pill {
   border: 1.5px solid #ffffff;
   background: rgba(255, 255, 255, 0.94);
@@ -1875,6 +1879,7 @@ h1, h2, h3 {
 .shop-item-info small {
   font-size: 0.76rem;
   color: var(--text-muted);
+  white-space: pre-line;
 }
 
 .price-tag {
@@ -2082,4 +2087,78 @@ h1, h2, h3 {
   font-size: 0.96rem;
   line-height: 1.6;
   margin-bottom: 22px;
+}
+
+.btn-secondary-modal {
+  width: 100%;
+  border: 1.5px solid var(--pink-200);
+  border-radius: 16px;
+  padding: 13px 20px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--pink-600);
+  background: var(--pink-50);
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+
+.btn-secondary-modal:active {
+  transform: scale(0.97);
+}
+
+.fake-ad-bar-wrap {
+  width: 100%;
+  height: 12px;
+  background: var(--pink-100);
+  border-radius: 999px;
+  overflow: hidden;
+  padding: 2px;
+}
+
+.fake-ad-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, var(--pink-600));
+  transition: width 8s linear;
+}
+
+.shop-feedback {
+  position: relative;
+  width: 100%;
+  height: 42px;
+  margin: 10px 0;
+  padding: 6px 14px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #fff0f5;
+  border: 1.5px solid #ffd6e5;
+  border-radius: 14px;
+  color: #c23664;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+
+  /* Fica invisível, mas mantém os 52px reservados no layout */
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.98);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.shop-feedback.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.shop-feedback.success {
+  background: #eefbf3;
+  border-color: #bfe8ce;
+  color: #1f7a44;
 }

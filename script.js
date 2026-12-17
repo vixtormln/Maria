@@ -388,41 +388,43 @@ const MERGE_ITEMS = [
 
 // Regras de progressão e bloqueio
 const SHOP_UNLOCK_LEVEL = 4;
-const CHEST_UNLOCK_LEVEL = 6;
-const UPGRADE_500_UNLOCK_LEVEL = 6;
-const UPGRADE_1000_UNLOCK_LEVEL = 8;
+const GEN_UPGRADE_2_UNLOCK_LEVEL = 5;
+const GEN_UPGRADE_3_UNLOCK_LEVEL = 6;
+const CHEST_UNLOCK_LEVEL = 7;
+const GEN_UPGRADE_4_UNLOCK_LEVEL = 7;
+const GEN_UPGRADE_5_UNLOCK_LEVEL = 9;
 const LEVEL_10_POPUP_LEVEL = 10;
 
 const GENERATOR_UPGRADES = {
   1: {
-    cost: 50,
-    unlockLevel: 1,
+    cost: 40,
+    unlockLevel: GEN_UPGRADE_2_UNLOCK_LEVEL,
     nextTitle: "Melhorar Caixa de Presentes (Nv.2)",
-    nextDesc: "Gera itens Nv.1 a Nv.2 (mais chances de Nv.2)"
+    nextDesc: "Gera itens Nv.1 a Nv.2 (35% de chance de Nv.2)"
   },
   2: {
-    cost: 250,
-    unlockLevel: 1,
+    cost: 110,
+    unlockLevel: GEN_UPGRADE_3_UNLOCK_LEVEL,
     nextTitle: "Melhorar Caixa de Presentes (Nv.3)",
-    nextDesc: "Gera itens Nv.1 a Nv.3 com frequência maior"
+    nextDesc: "Gera itens Nv.1 a Nv.3 com boa frequência"
   },
   3: {
-    cost: 500,
-    unlockLevel: UPGRADE_500_UNLOCK_LEVEL,
+    cost: 240,
+    unlockLevel: GEN_UPGRADE_4_UNLOCK_LEVEL,
     nextTitle: "Melhorar Caixa de Presentes (Nv.4)",
-    nextDesc: "Gera itens Nv.2 a Nv.4 com boa regularidade"
+    nextDesc: "Gera itens Nv.1 a Nv.4 com regularidade"
   },
   4: {
-    cost: 1000,
-    unlockLevel: UPGRADE_1000_UNLOCK_LEVEL,
+    cost: 450,
+    unlockLevel: GEN_UPGRADE_5_UNLOCK_LEVEL,
     nextTitle: "Melhorar Caixa de Presentes (Nv. Máx)",
-    nextDesc: "Desbloqueia geração de itens até o Nv.6"
+    nextDesc: "Desbloqueia geração de itens de Nv.2 até Nv.7"
   },
   5: {
     cost: null,
     unlockLevel: 1,
     nextTitle: "Caixa de Presentes (Nv. Máx)",
-    nextDesc: "Nível máximo • Gera itens de Nv.2 a Nv.6"
+    nextDesc: "Nível máximo • Gera itens de Nv.2 a Nv.7"
   }
 };
 
@@ -630,9 +632,14 @@ const ENERGY_BASE_COST = 10;
 const ENERGY_STEP_COST = 5;
 const ENERGY_MAX_COST = 50;
 
-const CHEST_BASE_COST = 40;
-const CHEST_STEP_COST = 10;
-const CHEST_MAX_COST = 90;
+const AD_COOLDOWN_MS = 120000; // 2 minutos
+const AD_SKIP_BASE_COST = 5;
+const AD_SKIP_STEP_COST = 5;
+const AD_SKIP_MAX_COST = Math.floor(ENERGY_MAX_COST / 2); // 25 gemas
+
+const CHEST_BASE_COST = 45;
+const CHEST_STEP_COST = 15;
+const CHEST_MAX_COST = 135;
 
 const VIP_BONUS_RATE = 0.2;
 const VIP_REWARD_GEMS = 500;
@@ -645,6 +652,9 @@ let selectedIndex = null;
 const MAX_ENERGY = 25;
 let energy = 25;
 let energyGemCost = ENERGY_BASE_COST;
+let adsWatchedCount = 0;
+let adCooldownReadyAt = 0;
+let adSkipGemCost = AD_SKIP_BASE_COST;
 let generatorLevel = 1;
 let chestGemCost = CHEST_BASE_COST;
 let chestsPurchased = 0;
@@ -656,7 +666,7 @@ let pendingPack = null;
 let hasVip = false;
 let level10PromptShown = false;
 
-// Oferta relampâgo
+// Oferta relâmpago
 let whalePurchases = 0;
 let whaleBonusGems = 0;
 let whaleOfferCycles = 0;
@@ -800,7 +810,7 @@ const TIERED_ACHIEVEMENTS = [
 
 const OTHER_ACHIEVEMENTS = [
   { id: "pinata_broken", title: "Piñata", desc: "Estourou a piñata de aniversário." },
-  { id: "voucher_validated", title: "Voucher Validado", desc: "Validou o vale-presente com a digital." },
+  { id: "voucher_validated", title: "Voucher", desc: "Validou o vale-presente com a digital." },
   { id: "shop_unlocked", title: "Vitrine aberta", desc: "Liberou a lojinha no Nível 4." },
   { id: "shop_used", title: "Primeira compra", desc: "Usou a lojinha pela primeira vez." },
   { id: "vip_unlocked", title: "Membro VIP", desc: "Ativou o status VIP no Nível 10." },
@@ -1055,6 +1065,7 @@ const energyItemTitleEl = document.getElementById("energy-item-title");
 const energyItemSubEl = document.getElementById("energy-item-sub");
 const energyCostTagEl = document.getElementById("energy-cost-tag");
 
+const btnBuyChest = document.getElementById("btn-buy-chest");
 const chestCostTagEl = document.getElementById("chest-cost-tag");
 const chestItemSubEl = document.getElementById("chest-item-sub");
 
@@ -1120,6 +1131,9 @@ function saveMergeState() {
       maxDiscovered,
       energy,
       energyGemCost,
+      adsWatchedCount,
+      adCooldownReadyAt,
+      adSkipGemCost,
       generatorLevel,
       chestGemCost,
       chestsPurchased,
@@ -1179,11 +1193,17 @@ function syncModalOpenState() {
     (achievementsModalEl && !achievementsModalEl.classList.contains("hidden")) ||
     (endgameScreenEl && !endgameScreenEl.classList.contains("hidden"));
 
+  const isEnergyModalOpen =
+    !npcModalEl.classList.contains("hidden") &&
+    (activeNpcModalContext?.type === "out-of-energy" ||
+      activeNpcModalContext?.type === "out-of-energy-ad");
+
   if (anyModalOpen) {
     cleanupDragState(false);
   }
 
   screenMerge.classList.toggle("modal-open", anyModalOpen);
+  screenMerge.classList.toggle("energy-modal-open", isEnergyModalOpen);
 }
 
 function isShopUnlocked() {
@@ -1232,10 +1252,14 @@ function registerDiscovery(level) {
     let extraNote = "";
     if (level === SHOP_UNLOCK_LEVEL) {
       extraNote = " • 🛒 Lojinha liberada!";
+    } else if (level === GEN_UPGRADE_2_UNLOCK_LEVEL) {
+      extraNote = " • 🎁 Melhoria Caixa Nv.2 liberada!";
+    } else if (level === GEN_UPGRADE_3_UNLOCK_LEVEL) {
+      extraNote = " • 🎁 Melhoria Caixa Nv.3 liberada!";
     } else if (level === CHEST_UNLOCK_LEVEL) {
-      extraNote = " • 🧰 Baú e Caixa 500 liberados!";
-    } else if (level === UPGRADE_1000_UNLOCK_LEVEL) {
-      extraNote = " • 🎁 Caixa 1000 liberada!";
+      extraNote = " • 🧰 Baú Misterioso e Caixa Nv.4 liberados!";
+    } else if (level === GEN_UPGRADE_5_UNLOCK_LEVEL) {
+      extraNote = " • 🎁 Melhoria Máxima da Caixa liberada!";
     }
 
     updateResourceHUD();
@@ -1276,28 +1300,32 @@ function recordGemSpend() {
     gemSpendActionsSincePromo = 0;
     lastPromoAt = now;
     updateResourceHUD();
-    showMergeTip(`✨ Poucão de Gemas entrou em oferta especial (+${whaleBonusGems} 💎)!`, 4200);
+    const promoMsg = `✨ Poucão de Gemas entrou em oferta especial (+${whaleBonusGems} 💎)!`;
+    if (!shopModal.classList.contains("hidden")) {
+      showShopFeedback(promoMsg, 4200);
+    } else {
+      showMergeTip(promoMsg, 4200);
+    }
   }
 }
 
-// Progressão do Baú Misterioso até Nv.4 a Nv.8 nas compras finais
+// Progressão do Baú Misterioso
 function getChestTierConfig(purchases) {
-  if (purchases === 0) {
-    return { min: 1, max: 3, weights: [0.45, 0.4, 0.15], label: "Nv.1 a Nv.3" };
+  if (purchases < 2) {
+    return { min: 1, max: 3, weights: [0.5, 0.35, 0.15], label: "Nv.1 a Nv.3" };
   }
-  if (purchases === 1) {
-    return { min: 1, max: 4, weights: [0.25, 0.4, 0.25, 0.1], label: "Nv.1 a Nv.4" };
+  if (purchases < 4) {
+    return { min: 2, max: 4, weights: [0.45, 0.38, 0.17], label: "Nv.2 a Nv.4" };
   }
-  if (purchases === 2) {
-    return { min: 2, max: 5, weights: [0.42, 0.32, 0.16, 0.1], label: "Nv.2 a Nv.5" };
+  if (purchases < 6) {
+    return { min: 2, max: 5, weights: [0.35, 0.35, 0.2, 0.1], label: "Nv.2 a Nv.5" };
   }
-  if (purchases === 3) {
-    return { min: 3, max: 6, weights: [0.38, 0.32, 0.2, 0.1], label: "Nv.3 a Nv.6" };
-  }
-  if (purchases === 4) {
-    return { min: 3, max: 7, weights: [0.3, 0.3, 0.22, 0.12, 0.06], label: "Nv.3 a Nv.7" };
-  }
-  return { min: 4, max: 8, weights: [0.32, 0.28, 0.2, 0.12, 0.08], label: "Nv.4 a Nv.8" };
+  return {
+    min: 3,
+    max: 6,
+    weights: [0.32, 0.34, 0.22, 0.12],
+    label: "Nv.3 a Nv.6"
+  };
 }
 
 function rollChestItemLevel(purchases) {
@@ -1332,7 +1360,7 @@ function updateResourceHUD() {
 
   energyItemTitleEl.textContent = `+${energyGain} Energia`;
   energyItemSubEl.textContent = hasVip
-    ? "+5 por compra (máx. 50 💎) • 👑 +20%"
+    ? "+5 por compra (máx. 50 💎)\nDobro 👑"
     : "+5 por compra (máx. 50 💎)";
   energyCostTagEl.textContent = `${energyGemCost} 💎`;
 
@@ -1378,7 +1406,7 @@ function updateResourceHUD() {
     const descEl = card.querySelector(".pack-desc");
     const baseDesc = card.dataset.baseDesc || descEl.textContent.replace(/\s*•\s*👑\s*\+20%$/, "");
     card.dataset.baseDesc = baseDesc;
-    descEl.textContent = hasVip ? `${baseDesc} • 👑 +20%` : baseDesc;
+    descEl.textContent = hasVip ? `${baseDesc}\n+20% 👑` : baseDesc;
 
     if (packId === "whale") {
       if (whaleBonusGems > 0) {
@@ -1388,7 +1416,7 @@ function updateResourceHUD() {
         whaleBonusPillEl.textContent = `✨ +${whaleBonusGems} OFERTA`;
         whaleBonusPillEl.classList.remove("hidden");
         descEl.textContent = hasVip
-          ? `${baseDesc} (total ${promoTotal} 💎) • 👑 +20%`
+          ? `${baseDesc} (total ${promoTotal} 💎)\n+20% 👑`
           : baseDesc;
       } else {
         btnWhalePack.classList.remove("has-bonus");
@@ -1618,6 +1646,22 @@ setInterval(() => {
       }
     }
   }
+
+  if (
+    activeNpcModalContext &&
+    activeNpcModalContext.type === "out-of-energy" &&
+    !npcModalEl.classList.contains("hidden")
+  ) {
+    const adTimerSpan = document.getElementById("energy-ad-cooldown-timer");
+    if (adTimerSpan) {
+      const rem = adCooldownReadyAt - now;
+      if (rem > 0) {
+        adTimerSpan.textContent = formatSecondsMMSS(rem);
+      } else {
+        openOutOfEnergyModal();
+      }
+    }
+  }
 }, 1000);
 
 function spawnNpcInSlot(slotIdx, forcedSpec = null, forcedAvatar = null, excludeAvatar = null) {
@@ -1722,8 +1766,23 @@ function deliverNpcOrder(slotIdx) {
   renderMergeBoard();
 }
 
-// Pop-ups de NPC, VIP, Info, Reset e Pergunta do Nível 10
+// Pop-ups de NPC, VIP, Info, Reset, Energia e Pergunta do Nível 10
+let fakeAdInterval = null;
+
+const FAKE_AD_MESSAGES = [
+  "É de extrema importância e vital que você beba água e faça carinho num gatinho.",
+  "Assine hoje o curso de como não gastar dinheiro em joguinhos.",
+  "Compras compulsivas? Assista anúncios ou faça o seu próprio jogo.",
+  "Você já parou para pensar? Pois eu estou sempre pensando em você.",
+  "Há muitos cachorros por ai e isso não é sobre animais. Por isso eu sou um gatinho. Miau.",
+  "Você nasceu no dia 16 de dezembro? Então esse anúncio é para você! Feliz aniversário 🎉"
+];
+
 function closeNpcModal() {
+  if (fakeAdInterval) {
+    clearInterval(fakeAdInterval);
+    fakeAdInterval = null;
+  }
   npcModalEl.classList.add("hidden");
   npcDialogCardEl.classList.remove("level10-card");
   const strayNoBtn = document.getElementById("btn-lvl10-no");
@@ -1735,10 +1794,140 @@ function closeNpcModal() {
 
 btnCloseNpcModal.addEventListener("click", closeNpcModal);
 npcModalEl.addEventListener("click", (e) => {
-  if (e.target === npcModalEl && activeNpcModalContext?.type !== "level10") {
+  if (
+    e.target === npcModalEl &&
+    activeNpcModalContext?.type !== "level10" &&
+    activeNpcModalContext?.type !== "out-of-energy-ad"
+  ) {
     closeNpcModal();
   }
 });
+
+function startEnergyFakeAd(coffeeGain) {
+  activeNpcModalContext = { type: "out-of-energy-ad" };
+  btnCloseNpcModal.classList.add("hidden");
+  syncModalOpenState();
+
+  const adText = FAKE_AD_MESSAGES[Math.floor(Math.random() * FAKE_AD_MESSAGES.length)];
+  let secondsLeft = 8;
+
+  npcDialogIconEl.textContent = "📺";
+  npcDialogTitleEl.textContent = "Propaganda Patrocinada";
+  npcDialogDescEl.innerHTML = `
+    ${adText}<br><small style="opacity:0.8;">Recompensa liberada em <strong id="fake-ad-timer">${secondsLeft}s</strong>...</small>
+  `;
+  npcDialogActionsEl.innerHTML = `
+    <div class="fake-ad-bar-wrap">
+      <div id="fake-ad-bar-fill" class="fake-ad-bar-fill"></div>
+    </div>
+  `;
+
+  requestAnimationFrame(() => {
+    const fillEl = document.getElementById("fake-ad-bar-fill");
+    if (fillEl) fillEl.style.width = "100%";
+  });
+
+  fakeAdInterval = setInterval(() => {
+    secondsLeft--;
+    const timerEl = document.getElementById("fake-ad-timer");
+    if (timerEl && secondsLeft > 0) {
+      timerEl.textContent = `${secondsLeft}s`;
+      return;
+    }
+
+    clearInterval(fakeAdInterval);
+    fakeAdInterval = null;
+
+    adsWatchedCount++;
+    adCooldownReadyAt = Date.now() + AD_COOLDOWN_MS;
+    adSkipGemCost = Math.min(
+      AD_SKIP_MAX_COST,
+      AD_SKIP_BASE_COST + Math.max(0, adsWatchedCount - 1) * AD_SKIP_STEP_COST
+    );
+
+    energy += coffeeGain;
+    updateResourceHUD();
+    vibrateSafely(35);
+    closeNpcModal();
+    showMergeTip(`☕ Café tomado! +${coffeeGain} ⚡ de energia!`, 3500);
+  }, 1000);
+}
+
+function openOutOfEnergyModal() {
+  const shopUnlocked = isShopUnlocked();
+  const coffeeGain = 5;
+  const remainingMs = Math.max(0, adCooldownReadyAt - Date.now());
+  const onCooldown = remainingMs > 0;
+
+  activeNpcModalContext = { type: "out-of-energy" };
+  btnCloseNpcModal.classList.remove("hidden");
+
+  npcDialogIconEl.textContent = "🪫";
+  npcDialogTitleEl.textContent = "Sua energia esgotou!";
+
+  if (!onCooldown) {
+    npcDialogDescEl.innerHTML =
+      "Você pode recarregar na lojinha a qualquer momento usando suas gemas ou aceitar um café por conta da casa.<br><br>O café vem com gostinho de propaganda.";
+
+    npcDialogActionsEl.innerHTML = `
+      <button id="btn-watch-fake-ad" class="btn-primary" type="button">
+        ☕ Eu quero café! (+${coffeeGain}⚡)
+      </button>
+      <button id="btn-energy-go-shop" class="btn-secondary-modal" type="button">
+        ${shopUnlocked ? "🛒 Comprar na Lojinha" : `🔒 Lojinha (Libera no Nv.${SHOP_UNLOCK_LEVEL})`}
+      </button>
+    `;
+
+    document.getElementById("btn-watch-fake-ad").addEventListener("click", () => {
+      startEnergyFakeAd(coffeeGain);
+    });
+  } else {
+    npcDialogDescEl.innerHTML =
+      `A cafeteira está preparando o próximo café. Aguarde <strong id="energy-ad-cooldown-timer">${formatSecondsMMSS(remainingMs)}</strong> ou pule a espera para assistir agora.`;
+
+    npcDialogActionsEl.innerHTML = `
+      <button id="btn-skip-ad-cooldown" class="btn-primary" type="button">
+        ⏩ Pular Espera (${adSkipGemCost} 💎)
+      </button>
+      <button id="btn-energy-go-shop" class="btn-secondary-modal" type="button">
+        ${shopUnlocked ? "🛒 Comprar na Lojinha" : `🔒 Lojinha (Libera no Nv.${SHOP_UNLOCK_LEVEL})`}
+      </button>
+    `;
+
+    const skipAdBtn = document.getElementById("btn-skip-ad-cooldown");
+    skipAdBtn.addEventListener("click", () => {
+      if (gems < adSkipGemCost) {
+        showMergeTip(
+          shopUnlocked
+            ? `Precisa de ${adSkipGemCost} 💎! Visite a lojinha 🛒 para pegar mais.`
+            : `Precisa de ${adSkipGemCost} 💎! A lojinha libera no Nível ${SHOP_UNLOCK_LEVEL}.`
+        );
+        shakeElement(skipAdBtn);
+        return;
+      }
+
+      gems -= adSkipGemCost;
+      adCooldownReadyAt = 0;
+      updateResourceHUD();
+      recordGemSpend();
+      vibrateSafely(25);
+      startEnergyFakeAd(coffeeGain);
+    });
+  }
+
+  document.getElementById("btn-energy-go-shop").addEventListener("click", () => {
+    if (!shopUnlocked) {
+      showMergeTip(`🔒 A lojinha libera no Nível ${SHOP_UNLOCK_LEVEL} (atual: Nv.${maxDiscovered}).`);
+      shakeElement(document.getElementById("btn-energy-go-shop"));
+      return;
+    }
+    closeNpcModal();
+    openShopModal();
+  });
+
+  npcModalEl.classList.remove("hidden");
+  syncModalOpenState();
+}
 
 function shakeElement(el) {
   el.animate(
@@ -2020,7 +2209,7 @@ function openLevel10QuestionModal() {
     });
 
     showMergeTip(
-      `👑 +${VIP_REWARD_GEMS} 💎 e VIP ativado! +20% nas gemas da loja e +20 de energia!`,
+      `👑 +${VIP_REWARD_GEMS} 💎 e VIP ativado!`,
       5500
     );
   });
@@ -2043,13 +2232,13 @@ function openShopItemInfoModal(key) {
     npcDialogIconEl.textContent = "🎁";
     npcDialogTitleEl.textContent = "Melhorar Caixa de Presentes";
     npcDialogDescEl.innerHTML =
-      `Evolui nos custos <strong>50 💎</strong>, <strong>250 💎</strong>, <strong>500 💎</strong> (libera no Nv.${UPGRADE_500_UNLOCK_LEVEL}) e <strong>1000 💎</strong> (libera no Nv.${UPGRADE_1000_UNLOCK_LEVEL}). No máximo, gera até o <strong>Nível 6</strong>.`;
+      `Evolui nos custos <strong>40 💎</strong> (Nv.${GEN_UPGRADE_2_UNLOCK_LEVEL}), <strong>110 💎</strong> (Nv.${GEN_UPGRADE_3_UNLOCK_LEVEL}), <strong>240 💎</strong> (Nv.${GEN_UPGRADE_4_UNLOCK_LEVEL}) e <strong>450 💎</strong> (Nv.${GEN_UPGRADE_5_UNLOCK_LEVEL}). No máximo, gera até o <strong>Nível 7</strong>.`;
   } else if (key === "chest") {
     const cfg = getChestTierConfig(chestsPurchased);
     npcDialogIconEl.textContent = "🧰";
     npcDialogTitleEl.textContent = "Baú Misterioso";
     npcDialogDescEl.innerHTML =
-      `Libera no <strong>Nível ${CHEST_UNLOCK_LEVEL}</strong>. Começa em <strong>${CHEST_BASE_COST} 💎</strong> (+${CHEST_STEP_COST} 💎 até <strong>${CHEST_MAX_COST} 💎</strong>) e evolui aos poucos (<strong>${cfg.label}</strong>, chegando até <strong>Nv.4 a Nv.8</strong>).`;
+      `Libera no <strong>Nível ${CHEST_UNLOCK_LEVEL}</strong>. Começa em <strong>${CHEST_BASE_COST} 💎</strong> (+${CHEST_STEP_COST} 💎 até <strong>${CHEST_MAX_COST} 💎</strong>) e evolui aos poucos (<strong>${cfg.label}</strong>, chegando até <strong>Nv.3 a Nv.6</strong>).`;
   }
 
   npcModalEl.classList.remove("hidden");
@@ -2326,6 +2515,9 @@ function resetMergeGame() {
 
   energy = 25;
   energyGemCost = ENERGY_BASE_COST;
+  adsWatchedCount = 0;
+  adCooldownReadyAt = 0;
+  adSkipGemCost = AD_SKIP_BASE_COST;
   generatorLevel = 1;
   chestGemCost = CHEST_BASE_COST;
   chestsPurchased = 0;
@@ -2397,10 +2589,16 @@ function initMergeGame() {
 
     maxDiscovered = Math.max(1, Math.min(MERGE_ITEMS.length, Number(saved.maxDiscovered) || 1));
     energyGemCost = Math.max(ENERGY_BASE_COST, Number(saved.energyGemCost) || ENERGY_BASE_COST);
+    adsWatchedCount = Math.max(0, Number(saved.adsWatchedCount) || 0);
+    adCooldownReadyAt = Math.max(0, Number(saved.adCooldownReadyAt) || 0);
+    adSkipGemCost = Math.min(
+      AD_SKIP_MAX_COST,
+      Math.max(AD_SKIP_BASE_COST, Number(saved.adSkipGemCost) || AD_SKIP_BASE_COST)
+    );
     generatorLevel = Math.max(1, Math.min(5, Number(saved.generatorLevel) || 1));
     chestGemCost = Math.max(CHEST_BASE_COST, Number(saved.chestGemCost) || CHEST_BASE_COST);
     chestsPurchased = Math.max(0, Number(saved.chestsPurchased) || 0);
-    gems = Math.max(0, Number(saved.gems) ?? 15);
+    gems = Math.max(0, Number(saved.gems ?? 15) || 0);
     fakeSpentBRL = Math.max(0, Number(saved.fakeSpentBRL) || 0);
     hasVip = Boolean(saved.hasVip);
     level10PromptShown = Boolean(saved.level10PromptShown);
@@ -2422,7 +2620,7 @@ function initMergeGame() {
     peakGems = Math.max(gems, Number(saved.peakGems) || gems);
 
     // Regenera energia offline caso estivesse abaixo do máximo
-    const savedEnergy = Math.max(0, Number(saved.energy) ?? 25);
+    const savedEnergy = Math.max(0, Number(saved.energy ?? 25) || 0);
     if (savedEnergy < MAX_ENERGY && saved.savedAt) {
       const elapsedMs = Math.max(0, Date.now() - Number(saved.savedAt));
       const recovered = Math.floor(elapsedMs / 20000);
@@ -2620,23 +2818,24 @@ function renderMergeBoard() {
 function rollGeneratorItemLevel() {
   const r = Math.random();
   if (generatorLevel === 1) return 1;
-  if (generatorLevel === 2) return r < 0.7 ? 1 : 2;
+  if (generatorLevel === 2) return r < 0.65 ? 1 : 2;
   if (generatorLevel === 3) {
-    if (r < 0.45) return 1;
-    if (r < 0.85) return 2;
+    if (r < 0.4) return 1;
+    if (r < 0.8) return 2;
     return 3;
   }
   if (generatorLevel === 4) {
-    if (r < 0.2) return 1;
-    if (r < 0.58) return 2;
-    if (r < 0.88) return 3;
+    if (r < 0.15) return 1;
+    if (r < 0.5) return 2;
+    if (r < 0.82) return 3;
     return 4;
   }
-  if (r < 0.25) return 2;
-  if (r < 0.55) return 3;
-  if (r < 0.8) return 4;
-  if (r < 0.94) return 5;
-  return 6;
+  if (r < 0.2) return 2;
+  if (r < 0.48) return 3;
+  if (r < 0.73) return 4;
+  if (r < 0.88) return 5;
+  if (r < 0.96) return 6;
+  return 7;
 }
 
 function handleGeneratorTap() {
@@ -2653,18 +2852,13 @@ function handleGeneratorTap() {
   }
 
   if (energy <= 0) {
-    if (isShopUnlocked()) {
-      showMergeTip("Acabou a energia! Abra a lojinha 🛒 para recarregar.");
-      openShopModal();
-    } else {
-      showMergeTip(`Acabou a energia! Aguarde recarregar ou chegue ao Nível ${SHOP_UNLOCK_LEVEL} para abrir a lojinha.`);
-    }
+    openOutOfEnergyModal();
     return;
   }
 
   energy--;
   energySpentCount++;
-  if (navigator.vibrate) navigator.vibrate(12);
+  vibrateSafely(12);
 
   const spawnedLevel = rollGeneratorItemLevel();
   const targetIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
@@ -3012,6 +3206,35 @@ function attemptMoveOrMerge(fromIdx, toIdx) {
 }
 
 // Lojinha
+const shopFeedbackEl = document.getElementById("shop-feedback");
+let shopFeedbackTimeout = null;
+
+function showShopFeedback(text, duration = 2600) {
+  if (!shopFeedbackEl) return;
+  shopFeedbackEl.textContent = text;
+  shopFeedbackEl.classList.remove("visible");
+  void shopFeedbackEl.offsetWidth;
+  shopFeedbackEl.classList.add("visible");
+
+  if (shopFeedbackTimeout) {
+    clearTimeout(shopFeedbackTimeout);
+  }
+
+  shopFeedbackTimeout = setTimeout(() => {
+    shopFeedbackEl.classList.remove("visible");
+  }, duration);
+}
+
+function hideShopFeedback() {
+  if (shopFeedbackTimeout) {
+    clearTimeout(shopFeedbackTimeout);
+    shopFeedbackTimeout = null;
+  }
+  if (shopFeedbackEl) {
+    shopFeedbackEl.classList.remove("visible");
+  }
+}
+
 function handleShopTriggerTap() {
   if (!isShopUnlocked()) {
     showMergeTip(`🔒 A lojinha libera no Nível ${SHOP_UNLOCK_LEVEL} (atual: Nv.${maxDiscovered}).`);
@@ -3028,6 +3251,7 @@ function openShopModal() {
   }
   closeNpcModal();
   closeAchievementsModal();
+  hideShopFeedback();
   updateResourceHUD();
   shopCatalogView.classList.remove("hidden");
   shopCheckoutView.classList.add("hidden");
@@ -3037,6 +3261,7 @@ function openShopModal() {
 }
 
 function closeShopModal() {
+  hideShopFeedback();
   shopModal.classList.add("hidden");
   syncModalOpenState();
 }
@@ -3066,7 +3291,7 @@ document.querySelectorAll(".shop-info-btn").forEach((infoBtn) => {
 const btnBuyEnergy = document.getElementById("btn-buy-energy");
 btnBuyEnergy.addEventListener("click", () => {
   if (gems < energyGemCost) {
-    showMergeTip(`Precisa de ${energyGemCost} 💎! Entregue pedidos ou compre gemas abaixo.`);
+    showShopFeedback(`Precisa de ${energyGemCost} 💎 para comprar energia!`);
     shakeElement(btnBuyEnergy);
     return;
   }
@@ -3077,24 +3302,24 @@ btnBuyEnergy.addEventListener("click", () => {
   energyGemCost = Math.min(ENERGY_MAX_COST, energyGemCost + ENERGY_STEP_COST);
   updateResourceHUD();
   recordGemSpend();
-  showMergeTip(`⚡ +${gain} Energia adicionada!`);
+  showShopFeedback(`⚡ +${gain} Energia adicionada!`);
 });
 
 btnUpgradeGenerator.addEventListener("click", () => {
   const genInfo = GENERATOR_UPGRADES[generatorLevel];
   if (genInfo.cost === null) {
-    showMergeTip("🎁 A Caixa de Presentes já está no nível máximo (Nv. Máx)!");
+    showShopFeedback("🎁 A Caixa de Presentes já está no nível máximo (Nv. Máx)!");
     return;
   }
 
   if (maxDiscovered < genInfo.unlockLevel) {
-    showMergeTip(`🔒 Essa melhoria libera no Nível ${genInfo.unlockLevel} (atual: Nv.${maxDiscovered}).`);
+    showShopFeedback(`🔒 Essa melhoria libera no Nível ${genInfo.unlockLevel} (atual: Nv.${maxDiscovered}).`);
     shakeElement(btnUpgradeGenerator);
     return;
   }
 
   if (gems < genInfo.cost) {
-    showMergeTip(`Precisa de ${genInfo.cost} 💎 para melhorar a Caixa de Presentes!`);
+    showShopFeedback(`Precisa de ${genInfo.cost} 💎 para melhorar a Caixa de Presentes!`);
     shakeElement(btnUpgradeGenerator);
     return;
   }
@@ -3106,14 +3331,13 @@ btnUpgradeGenerator.addEventListener("click", () => {
   renderMergeBoard();
 
   const label = generatorLevel >= 5 ? "Nv. Máx" : `Nível ${generatorLevel}`;
-  showMergeTip(`🎁 Caixa de Presentes evoluída para ${label}!`);
+  showShopFeedback(`🎁 Caixa de Presentes evoluída para ${label}!`);
   confetti({ particleCount: 40, spread: 50, origin: { y: 0.45 } });
 });
 
-const btnBuyChest = document.getElementById("btn-buy-chest");
 btnBuyChest.addEventListener("click", () => {
   if (!isChestUnlocked()) {
-    showMergeTip(`🔒 O Baú Misterioso libera no Nível ${CHEST_UNLOCK_LEVEL} (atual: Nv.${maxDiscovered}).`);
+    showShopFeedback(`🔒 O Baú Misterioso libera no Nível ${CHEST_UNLOCK_LEVEL} (atual: Nv.${maxDiscovered}).`);
     shakeElement(btnBuyChest);
     return;
   }
@@ -3124,13 +3348,13 @@ btnBuyChest.addEventListener("click", () => {
   });
 
   if (emptyIndices.length === 0) {
-    showMergeTip("Tabuleiro cheio! Libere espaço antes de abrir o Baú Misterioso.");
+    showShopFeedback("Tabuleiro cheio! Libere espaço antes de abrir o Baú Misterioso.");
     shakeElement(btnBuyChest);
     return;
   }
 
   if (gems < chestGemCost) {
-    showMergeTip(`Precisa de ${chestGemCost} 💎 para abrir o Baú Misterioso!`);
+    showShopFeedback(`Precisa de ${chestGemCost} 💎 para abrir o Baú Misterioso!`);
     shakeElement(btnBuyChest);
     return;
   }
@@ -3162,7 +3386,7 @@ btnBuyChest.addEventListener("click", () => {
     registerDiscovery(lvl);
   });
 
-  showMergeTip(`🧰 Baú aberto! +${count} itens surgiram no tabuleiro!`);
+  showShopFeedback(`🧰 Baú aberto! +${count} itens surgiram no tabuleiro!`);
 });
 
 document.querySelectorAll(".pack-card").forEach((btn) => {
@@ -3185,7 +3409,7 @@ document.querySelectorAll(".pack-card").forEach((btn) => {
     document.getElementById("shop-title").textContent = "Checkout";
     document.getElementById("checkout-item-name").textContent = `${pendingPack.name} (${totalGems} 💎)`;
     document.getElementById("checkout-item-sub").textContent = hasVip
-      ? "Inclui bônus 👑 +20% ativo"
+      ? "Inclui o bônus de +20% 👑"
       : "Merge (Edição Maria Isabel)";
     document.getElementById("checkout-item-price").textContent = pendingPack.price.toLocaleString("pt-BR", {
       style: "currency",
